@@ -1,0 +1,33 @@
+{
+  "manifest_version": 3,
+  "name": "Notch · Mes IA",
+  "version": "2.7.9",
+  "description": "Signale les demandes explicites de ChatGPT, Claude et Gemini dans Notch. Échanges locaux uniquement.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArxFuyMp5EDvndhpmmkVTUtHoHOox1ZZWuuSCZ7tPGNiYL1a19UCEpJHdzufmts1f3ObE4KaXlOdL3ptleDilX6UnL8mQnnNowOBC858p190DbUs2YMqMr/mwZudjDHjGPS73KBTh7KLdKXbH/WtflwSSRKcY87INg4RkHfFcpdR2FeIQXSrqoobuVZmtvKpxvOhJcU3OumX53A7GOe/lJm0LZEgAO2Ff5q6JoUpNpxS+jVVFi56bx48TQobsF4QE/CUZocjH14AUL/NnJwO3c7mWdTNS9IQF4Ql0Ib51mAUovc75RYTC5vRz1YMSSV77lWLMQa9ZbhhRxpTS1Cph/wIDAQAB",
+  "permissions": [
+    "nativeMessaging",
+    "storage"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "Notch · Mes IA",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://chatgpt.com/*",
+        "https://chat.openai.com/*",
+        "https://claude.ai/*",
+        "https://gemini.google.com/*"
+      ],
+      "js": [
+        "detector.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

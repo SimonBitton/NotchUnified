@@ -1,0 +1,3 @@
+// swift-tools-version: 5.9
+import PackageDescription
+let package = Package(name: "WhatCable", defaultLocalization: "en", platforms: [.macOS(.v14)], products: [.library(name: "WhatCableCore", targets: ["WhatCableCore"]), .library(name: "WhatCableDarwinBackend", targets: ["WhatCableDarwinBackend"])], targets: [.target(name: "WhatCableCore", resources: [.process("Resources")]), .target(name: "WhatCableDarwinBackend", dependencies: ["WhatCableCore"]), .testTarget(name: "WhatCableCoreTests", dependencies: ["WhatCableCore"]), .testTarget(name: "IntegrationTests", dependencies: ["WhatCableCore", "WhatCableDarwinBackend"])])

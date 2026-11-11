@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSRemindersFullAccessUsageDescription</key>
+	<string>Afficher vos tâches Rappels Apple, avec ou sans date, et vous permettre de les cocher.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Suivre les mots prononcés du téléprompteur localement sur ce Mac.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Le téléprompteur suit votre voix localement sur ce Mac.</string>
+	<key>SUEnableDownloaderService</key>
+	<true/>
+	<key>SUEnableInstallerLauncherService</key>
+	<true/>
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict/>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,3 @@
+// swift-tools-version: 6.2
+import PackageDescription
+let package = Package(name: "Teleprompter", defaultLocalization: "en", platforms: [.macOS(.v15)], products: [.library(name: "notchTelePrompt", targets: ["notchTelePrompt"])], dependencies: [.package(url: "https://github.com/sindresorhus/KeyboardShortcuts", from: "2.4.0")], targets: [.target(name: "notchTelePrompt", dependencies: [.product(name: "KeyboardShortcuts", package: "KeyboardShortcuts")], resources: [.process("Localizable.xcstrings")], swiftSettings: [.defaultIsolation(MainActor.self), .enableUpcomingFeature("NonisolatedNonsendingByDefault")]), .testTarget(name: "notchTelePromptTests", dependencies: ["notchTelePrompt"])])

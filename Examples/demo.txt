@@ -1,0 +1,5 @@
+Bonjour. Ce texte de démonstration permet de vérifier le téléprompteur intégré à la notch.
+
+Le défilement est réglable. Les scripts restent sur ce Mac.
+
+La musique, les fichiers, les diagnostics de câble et l’anti-veille sont réunis dans une seule application.

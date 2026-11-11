@@ -1,0 +1,21 @@
+name: Vérifications macOS
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - name: Afficher la version de Xcode
+        run: xcodebuild -version
+      - name: Exécuter les tests
+        run: ./scripts/test-local.sh
