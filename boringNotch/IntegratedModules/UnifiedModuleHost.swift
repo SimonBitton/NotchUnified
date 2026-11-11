@@ -9,13 +9,11 @@ final class UnifiedModuleHost {
         self.showModule = showModule
         TeleprompterModule.shared.onShowInNotch = { showModule(.teleprompter) }
         TeleprompterModule.shared.onHideInNotch = { showModule(.home) }
-        AIActionMonitor.shared.start()
         _ = AwakeSession.shared
     }
     func show(_ view: NotchViews) { showModule?(view) }
     func openLibrary() { TeleprompterModule.shared.openLibrary() }
     func shutdown() {
-        AIActionMonitor.shared.stop()
         TeleprompterModule.shared.shutdown()
         AwakeSession.shared.stop()
         CableMonitor.shared.stop()

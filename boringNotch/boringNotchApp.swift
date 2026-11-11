@@ -41,7 +41,6 @@ struct DynamicNotchApp: App {
             Button("Bibliothèque de textes…") { UnifiedModuleHost.shared.openLibrary() }
             Button("Anti-veille dans la notch") { UnifiedModuleHost.shared.show(.awake) }
             Button("Câbles dans la notch") { UnifiedModuleHost.shared.show(.cables) }
-            Button("Demandes de mes IA") { UnifiedModuleHost.shared.show(.ai) }
             Divider()
             // Official upstream updates would replace the integrated build.
             Text("Notch Unified · version locale")
@@ -453,7 +452,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Optional local launch routing; also makes module smoke tests reproducible.
         if let argument = CommandLine.arguments.first(where: { $0.hasPrefix("--module=") }) {
             let requested = String(argument.dropFirst("--module=".count))
-            let views: [String: NotchViews] = ["teleprompter": .teleprompter, "awake": .awake, "cables": .cables, "reminders": .reminders, "system": .systemMetrics, "camera": .camera, "ai": .ai]
+            let views: [String: NotchViews] = ["teleprompter": .teleprompter, "awake": .awake, "cables": .cables, "reminders": .reminders, "system": .systemMetrics, "camera": .camera]
             if let view = views[requested] {
                 DispatchQueue.main.async { UnifiedModuleHost.shared.show(view) }
             }

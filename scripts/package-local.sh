@@ -7,18 +7,13 @@ app_path="$package_root/Notch.app"
 mkdir -p "$project_root/dist"
 ditto --norsrc --noextattr "$product_path" "$app_path"
 xattr -cr "$app_path"
-xcrun swiftc -O -module-cache-path "$package_root/ModuleCache" \
-  "$project_root/Tools/AI/main.swift" -o "$app_path/Contents/Resources/notch-ai-bridge"
-python3 - "$project_root/BrowserBridge" "$app_path/Contents/Resources/BrowserBridge" <<'PY_COPY'
-import pathlib, shutil, sys
-source, target = map(pathlib.Path, sys.argv[1:])
-target.mkdir(parents=True, exist_ok=True)
-for file in source.iterdir():
-    if file.is_file(): shutil.copyfile(file, target / file.name)
-PY_COPY
-codesign --force --sign - "$app_path/Contents/Resources/notch-ai-bridge"
 codesign --force --deep --sign - "$app_path"
 codesign --verify --deep --strict "$app_path"
+version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app_path/Contents/Info.plist")"
+executable="$(/usr/libexec/PlistBuddy -c 'Print CFBundleExecutable' "$app_path/Contents/Info.plist")"
+architectures="$(lipo -archs "$app_path/Contents/MacOS/$executable")"
+ditto -c -k --norsrc --noextattr --keepParent "$app_path" "$project_root/dist/Notch-$version-${architectures// /-}.zip"
+# Replace the previous bundle rather than merging removed resources back in.
+rm -rf "$project_root/dist/Notch.app"
 ditto --norsrc --noextattr "$app_path" "$project_root/dist/Notch.app"
-ditto -c -k --norsrc --noextattr --keepParent "$app_path" "$project_root/dist/Notch-2.8.0-arm64.zip"
 printf 'Application : %s\n' "$project_root/dist/Notch.app"

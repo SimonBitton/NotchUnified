@@ -10,7 +10,7 @@
   macOS 15+ · Apple Silicon · Swift / SwiftUI · GPL-3.0
 </p>
 
-## Une notch, huit onglets
+## Une notch, sept onglets
 
 Survole la notch de ton Mac pour ouvrir le panneau. Les commandes principales sont accessibles depuis la barre d’onglets, et l’aperçu caméra dispose de son propre bouton.
 
@@ -23,7 +23,6 @@ Survole la notch de ton Mac pour ouvrir le panneau. Les commandes principales so
 | **Câbles** | Lire les informations USB-C et Thunderbolt disponibles sur le Mac et exporter un rapport. |
 | **Rappels** | Consulter les listes Apple et marquer les tâches comme terminées. |
 | **Système** | Suivre CPU, GPU, mémoire, volumes, réseau, batterie et capteurs disponibles. |
-| **IA** | Recevoir des alertes locales des outils compatibles via le bridge ou l’extension Chrome. |
 
 ## Installer sur Mac
 
@@ -33,7 +32,7 @@ Survole la notch de ton Mac pour ouvrir le panneau. Les commandes principales so
 
 ## Compiler depuis les sources
 
-Utilise un Mac équipé de Xcode 26 ou ultérieur, avec Python 3 pour l’empaquetage. La première compilation télécharge les dépendances Swift.
+Utilise un Mac équipé de Xcode 26 ou ultérieur. La première compilation télécharge les dépendances Swift.
 
 ```bash
 git clone https://github.com/SimonBitton/NotchUnified.git
@@ -49,7 +48,6 @@ Le script de build produit l’app et son ZIP dans `dist/`. Tu peux aussi ouvrir
 | Document | Contenu |
 | --- | --- |
 | [Guide d’utilisation](README-NOTCH-UNIFIED.md) | Modules, réglages et limites matérielles. |
-| [Alertes IA](README-IA.md) | Installation du bridge et de l’extension. |
 | [Contribuer](CONTRIBUTING.md) · [Consignes agents](AGENTS.md) | Structure du projet, conventions et vérifications. |
 | [Validation](VALIDATION.md) · [Notes de version 2.8.0](RELEASE-2.8.0.md) | Couverture des tests et historique de la version. |
 | [Architecture et licences](ARCHITECTURE-ET-LICENCES.md) · [Sécurité](SECURITY.md) | Origine des composants, notices et signalement privé. |

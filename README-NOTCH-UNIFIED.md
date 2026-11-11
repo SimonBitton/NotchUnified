@@ -1,6 +1,6 @@
 # Notch Unified
 
-Application macOS locale construite à partir de Boring Notch. Une seule application, un seul menu, huit onglets représentés uniquement par des icônes : Accueil, Fichiers, Téléprompteur, Anti-veille, Câbles, Rappels, Système et IA, plus une icône caméra permanente. Aucun achat, abonnement ou compte ajouté.
+Application macOS locale construite à partir de Boring Notch. Une seule application, un seul menu, sept onglets représentés uniquement par des icônes : Accueil, Fichiers, Téléprompteur, Anti-veille, Câbles, Rappels, Système, plus une icône caméra permanente. Aucun achat, abonnement ou compte ajouté.
 
 ## Utilisation
 
@@ -78,7 +78,3 @@ Chaque carte indique le nom, l’emplacement, la connexion, l’espace libre et 
 La lecture et l’écriture du support physique sont associées au volume par l’arbre IOKit, avec deux courbes lorsque l’association est certaine. Plusieurs volumes APFS d’un même disque partagent ces débits : il ne s’agit pas de mesures indépendantes par partition. Les capacités ne sont pas additionnées entre volumes APFS. Les images disque sont affichées et identifiées séparément, et restent exclues des débits physiques et du compteur externe/amovible.
 
 Seuls les volumes locaux montés, visibles et lisibles par macOS sont listés ; les disques non montés, verrouillés ou inaccessibles ne sont pas déverrouillés ni montés automatiquement. Les points de montage personnalisés sont pris en charge. Le champ de chiffrement concerne le volume choisi et ne remplace pas un diagnostic global de FileVault. Aucun formatage, contrôle SMART non disponible, éjection automatique ou modification de fichiers n’est ajouté.
-
-## Alertes IA — version 2.7.9
-
-Nouvel onglet IA avec compteur, pop-up local, connexions aux outils de code et extension Chrome. Voir `README-IA.md` pour l’installation, les événements couverts et les limites de détection.

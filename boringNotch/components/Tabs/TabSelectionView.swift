@@ -22,13 +22,11 @@ let tabs = [
     TabModel(label: "Anti-veille", icon: "cup.and.saucer", view: .awake),
     TabModel(label: "Câbles", icon: "cable.connector", view: .cables),
     TabModel(label: "Rappels", icon: "checklist", view: .reminders),
-    TabModel(label: "Système", icon: "gauge.with.dots.needle.50percent", view: .systemMetrics),
-    TabModel(label: "IA", icon: "bubble.left.and.exclamationmark.bubble.right", view: .ai)
+    TabModel(label: "Système", icon: "gauge.with.dots.needle.50percent", view: .systemMetrics)
 ]
 
 struct TabSelectionView: View {
     @ObservedObject var coordinator = BoringViewCoordinator.shared
-    @ObservedObject private var ai = AIActionMonitor.shared
     @Namespace var animation
     var body: some View {
         HStack(spacing: 0) {
@@ -42,15 +40,6 @@ struct TabSelectionView: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel(tab.label)
                     .help(tab.label)
-                    .accessibilityValue(tab.view == .ai ? "\(ai.pending.count) demande(s)" : "")
-                    .overlay(alignment: .topTrailing) {
-                        if tab.view == .ai && !ai.pending.isEmpty {
-                            Text("\(min(ai.pending.count, 99))")
-                                .font(.system(size: 9, weight: .bold)).foregroundStyle(.black)
-                                .padding(.horizontal, 3).background(.orange, in: Capsule())
-                                .accessibilityHidden(true)
-                        }
-                    }
                     .frame(height: 26)
                     .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
                     .background {

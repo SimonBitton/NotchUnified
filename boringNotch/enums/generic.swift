@@ -32,7 +32,6 @@ public enum NotchViews {
     case cables
     case reminders
     case systemMetrics
-    case ai
     case camera
 }
 

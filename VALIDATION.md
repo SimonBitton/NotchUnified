@@ -68,21 +68,3 @@ Ouvrir Notch.app, survoler la notch et cliquer sur la jauge Système. Une carte 
 La notch reste à 580×225 points, avec onglets à icônes seules et affichage audio masqué lorsqu’elle est fermée. Le retrait de Glance/reconnaissance faciale et de la dictée autonome est conservé ; le suivi vocal du téléprompteur reste présent. Les fonctions historiques musique dans l’accueil ouvert, calendrier, Shelf, partage, AirDrop, téléchargements, batterie, caméra, HUD non audio, gestes, réglages et écrans multiples sont conservées. Elles n’ont pas toutes été exercées manuellement. L’image caméra, le suivi à voix haute et les tâches personnelles restent à vérifier après consentement. Le repli physique à la sortie du curseur n’a pas été revalidé dans cette livraison ; l’outil de contrôle ne l’avait pas reproduit fiablement dans la précédente.
 
 Les archives contiennent l’app arm64 et le projet complet, sans publication. Signature ad hoc gratuite, sans notarisation Apple ; sur un autre Mac, une ouverture explicite peut être nécessaire dans Confidentialité et sécurité.
-
-## Alertes IA — 2.7.9 (28 octobre 2026)
-
-- Compilation Xcode Debug et Release réussie, zéro erreur. Les avertissements existants des modules amont restent présents.
-- Relais : tests en dossier temporaire des configurations, de l’idempotence, des événements, de la confidentialité, des droits de fichiers, du protocole Chrome et du refus d’une origine inconnue réussis.
-- Modèle de demandes : tests d’isolation des sessions, d’outils concurrents, de suppression des doublons, de validation des URL et d’expiration réussis.
-- Interface native : onglet IA, compteur, pop-up, bouton Voir dans Notch et retrait manuel vérifiés.
-- Événement JSON injecté par le Finder dans la boîte locale : réception, pop-up et compteur vérifiés dans l’application installée.
-- Connexion réelle des trois outils de code effectuée ; les réglages Claude et la notification Codex existante ont été conservés. Les outils devront recharger les hooks et Codex pourra demander leur validation.
-- Chrome : syntaxe JavaScript vérifiée ; extension préparée, activation soumise à la validation de l’utilisateur. Aucun test réel de demande sur les sites n’est revendiqué. L’ouverture de la page de test locale a été refusée par la politique du navigateur.
-
-## Activation Chrome et terminal — 28 octobre 2026
-
-- Extension Chrome `Notch · Mes IA` 2.7.9 chargée et activée depuis le paquet installé. Identifiant vérifié : `ppenepaoicjpkpilomfmbokkbdcmkdpp`.
-- Bouton de test de l’extension : confirmation « Connecté. Une alerte de test a été envoyée dans Notch. »
-- Réception réelle dans l’onglet IA : fournisseur ChatGPT, une demande en attente, puis retrait de la demande de test et retour du compteur à zéro. Ce test valide la chaîne extension → hôte natif → boîte locale → Notch. Il ne revendique pas la détection de toutes les variantes de dialogues des trois sites.
-- Codex CLI 0.164.0, fonctionnalité hooks stable activée. Claude Code 2.1.270 installé. Configurations de hooks Notch présentes pour Codex, Claude Code et Gemini CLI. Gemini CLI non installé dans le PATH observé.
-- L’ouverture de l’application Terminal par Computer Use a été refusée pour des raisons de sécurité. Aucune autre méthode n’a été utilisée pour contourner ce refus. L’éventuelle validation interactive de confiance des hooks Codex devra se faire à son prochain lancement par l’utilisateur.

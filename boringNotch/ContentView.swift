@@ -359,8 +359,6 @@ struct ContentView: View {
                         CableModuleView()
                     case .reminders:
                         RemindersModuleView()
-                    case .ai:
-                        AIActionView()
                     case .systemMetrics:
                         SystemMetricsView()
                     case .camera:
