@@ -101,41 +101,47 @@ extension NSItemProvider {
 
     /// Loads a file URL from the provider for the given type identifier.
     func loadFileURL(typeIdentifier: String) async -> URL? {
-        await withCheckedContinuation { (cont: CheckedContinuation<URL?, Never>) in
-            self.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, error in
-                if let error = error {
-                    print("❌ Error loading item for type \(typeIdentifier): \(error.localizedDescription)")
-                    cont.resume(returning: nil)
-                    return
-                }
-                var resolvedURL: URL?
-                if let url = item as? URL {
-                    // Direct URL provided
-                    resolvedURL = url
-                } else if let data = item as? Data {
-                    // Some providers hand out a UTF-8 file URL string, others a bookmark. Prefer parsing string first.
-                    if let string = String(data: data, encoding: .utf8) {
-                        if let url = URL(string: string) {
-                            resolvedURL = url
-                        } else if string.hasPrefix("/") {
-                            // Plain file system path
-                            resolvedURL = URL(fileURLWithPath: string)
-                        }
-                    }
-                    if resolvedURL == nil {
-                        // Fallback: try treating the data as a bookmark
-                        let bookmark = Bookmark(data: data)
-                        resolvedURL = bookmark.resolveURL()
-                    }
-                } else if let string = item as? String {
+        await withCheckedContinuation { continuation in
+            loadFileURL(typeIdentifier: typeIdentifier) { url in
+                continuation.resume(returning: url)
+            }
+        }
+    }
+
+    func loadFileURL(typeIdentifier: String, completion: @escaping (URL?) -> Void) {
+        self.loadItem(forTypeIdentifier: typeIdentifier, options: nil) { item, error in
+            if let error = error {
+                print("❌ Error loading item for type \(typeIdentifier): \(error.localizedDescription)")
+                completion(nil)
+                return
+            }
+            var resolvedURL: URL?
+            if let url = item as? URL {
+                // Direct URL provided
+                resolvedURL = url
+            } else if let data = item as? Data {
+                // Some providers hand out a UTF-8 file URL string, others a bookmark. Prefer parsing string first.
+                if let string = String(data: data, encoding: .utf8) {
                     if let url = URL(string: string) {
                         resolvedURL = url
                     } else if string.hasPrefix("/") {
+                        // Plain file system path
                         resolvedURL = URL(fileURLWithPath: string)
                     }
                 }
-                cont.resume(returning: resolvedURL)
+                if resolvedURL == nil {
+                    // Fallback: try treating the data as a bookmark
+                    let bookmark = Bookmark(data: data)
+                    resolvedURL = bookmark.resolveURL()
+                }
+            } else if let string = item as? String {
+                if let url = URL(string: string) {
+                    resolvedURL = url
+                } else if string.hasPrefix("/") {
+                    resolvedURL = URL(fileURLWithPath: string)
+                }
             }
+            completion(resolvedURL)
         }
     }
 

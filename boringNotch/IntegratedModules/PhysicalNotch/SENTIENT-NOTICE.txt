@@ -1,0 +1,13 @@
+PhysicalTapDetector.swift, PhysicalTapSensor.swift and the detector checks in
+Tests/PhysicalTapChecks.swift are from Sentient OS Labs:
+https://github.com/Sentient-OS-Labs/sentient-os/tree/9e2f6c68d31ec03a6c45084a32f706c2731350d7
+
+They are licensed under the GNU Affero General Public License, version 3.
+The sensor adapter was modified by the NotchUnified project on 2026-11-16: sample capture was
+removed and worker shutdown/restart now checks the latest configuration under lock.
+The tests omit Sentient-specific preference and calibration checks.
+
+NotchUnified's existing code retains its existing licenses. For this combined
+work, the terms of AGPLv3 section 13 apply to the combination under GPLv3
+section 13. Keep the full notices and provide corresponding source when
+redistributing a build. NotchUnified source: https://github.com/SimonBitton/NotchUnified

@@ -22,6 +22,17 @@ private let calendarService = CalendarService()
 
 struct OnboardingView: View {
     @State var step: OnboardingStep = .welcome
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var permissionNumber: Int? {
+        switch step {
+        case .cameraPermission: 1
+        case .calendarPermission: 2
+        case .remindersPermission: 3
+        case .accessibilityPermission: 4
+        default: nil
+        }
+    }
     let onFinish: () -> Void
     let onOpenSettings: () -> Void
 
@@ -30,7 +41,7 @@ struct OnboardingView: View {
             switch step {
             case .welcome:
                 WelcomeView {
-                    withAnimation(.easeInOut(duration: 0.6)) {
+                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                         step = .cameraPermission
                     }
                 }
@@ -39,19 +50,19 @@ struct OnboardingView: View {
             case .cameraPermission:
                 PermissionRequestView(
                     icon: Image(systemName: "camera.fill"),
-                    title: "Enable Camera Access",
-                    description: "Boring Notch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app.",
-                    privacyNote: "Your camera is never used without your consent, and nothing is recorded or stored.",
+                    title: "Caméra",
+                    description: "Affichez un aperçu de la caméra dans la notch.",
+                    privacyNote: "L’aperçu n’enregistre aucune image.",
                     onAllow: {
                         Task {
                             await requestCameraPermission()
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                                 step = .calendarPermission
                             }
                         }
                     },
                     onSkip: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                             step = .calendarPermission
                         }
                     }
@@ -61,19 +72,19 @@ struct OnboardingView: View {
             case .calendarPermission:
                 PermissionRequestView(
                     icon: Image(systemName: "calendar"),
-                    title: "Enable Calendar Access",
-                    description: "Boring Notch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule.",
-                    privacyNote: "Your calendar data is only used to show your events and is never shared.",
+                    title: "Calendrier",
+                    description: "Consultez les événements de vos calendriers dans la notch.",
+                    privacyNote: "Les événements restent sur ce Mac.",
                     onAllow: {
                         Task {
                                 await requestCalendarPermission()
-                                withAnimation(.easeInOut(duration: 0.6)) {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                                     step = .remindersPermission
                                 }
                         }
                     },
                     onSkip: {
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                                 step = .remindersPermission
                             }
                     }
@@ -83,19 +94,19 @@ struct OnboardingView: View {
                 case .remindersPermission:
                     PermissionRequestView(
                         icon: Image(systemName: "checklist"),
-                        title: "Enable Reminders Access",
-                        description: "Boring Notch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders.",
-                        privacyNote: "Your reminders data is only used to show your reminders and is never shared.",
+                        title: "Rappels",
+                        description: "Consultez et gérez vos rappels depuis la notch.",
+                        privacyNote: "Les rappels sont gérés par l’app Rappels de macOS.",
                         onAllow: {
                             Task {
                                 await requestRemindersPermission()
-                                withAnimation(.easeInOut(duration: 0.6)) {
+                                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                                     step = .accessibilityPermission
                                 }
                             }
                         },
                         onSkip: {
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                                 step = .accessibilityPermission
                             }
                         }
@@ -105,19 +116,19 @@ struct OnboardingView: View {
             case .accessibilityPermission:
                 PermissionRequestView(
                     icon: Image(systemName: "hand.raised.fill"),
-                    title: "Enable Accessibility Access",
-                    description: "Accessibility access is required to replace system notifications with the Boring Notch HUD. This allows the app to intercept media and brightness events to display custom HUD overlays.",
-                    privacyNote: "Accessibility access is used only to improve media and brightness notifications. No data is collected or shared.",
+                    title: "Accessibilité",
+                    description: "Autorisez Notch à réagir aux commandes du clavier et à ouvrir les menus de vos icônes rangées.",
+                    privacyNote: "Vous pouvez gérer cet accès à tout moment dans Confidentialité et sécurité.",
                     onAllow: {
                         Task {
                             await requestAccessibilityPermission()
-                            withAnimation(.easeInOut(duration: 0.6)) {
+                            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                                 step = .musicPermission
                             }
                         }
                     },
                     onSkip: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                             step = .musicPermission
                         }
                     }
@@ -127,7 +138,7 @@ struct OnboardingView: View {
             case .musicPermission:
                 MusicControllerSelectionView(
                     onContinue: {
-                        withAnimation(.easeInOut(duration: 0.6)) {
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.22)) {
                             BoringViewCoordinator.shared.firstLaunch = false
                             step = .finished
                         }
@@ -137,6 +148,14 @@ struct OnboardingView: View {
 
             case .finished:
                 OnboardingFinishView(onFinish: onFinish, onOpenSettings: onOpenSettings)
+            }
+        }
+        .overlay(alignment: .top) {
+            if let permissionNumber {
+                Text("Autorisations · \(permissionNumber) sur 4")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .padding(.top, 22)
             }
         }
         .frame(width: 400, height: 600)

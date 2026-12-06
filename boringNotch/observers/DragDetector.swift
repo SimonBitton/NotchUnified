@@ -9,16 +9,13 @@ import Cocoa
 import UniformTypeIdentifiers
 
 final class DragDetector {
+    static let activationDelay: Duration = .milliseconds(300)
 
-    // MARK: - Callbacks
+    static func activationSize(for closedNotchSize: CGSize) -> CGSize {
+        CGSize(width: closedNotchSize.width + 16, height: max(28, closedNotchSize.height + 12))
+    }
 
-    typealias VoidCallback = () -> Void
-    typealias PositionCallback = (_ globalPoint: CGPoint) -> Void
-
-    var onDragEntersNotchRegion: VoidCallback?
-    var onDragExitsNotchRegion: VoidCallback?
-    var onDragMove: PositionCallback?
-
+    var onDragDwell: (@MainActor () -> Void)?
 
     private var mouseDownMonitor: Any?
     private var mouseDraggedMonitor: Any?
@@ -28,6 +25,7 @@ final class DragDetector {
     private var isDragging: Bool = false
     private var isContentDragging: Bool = false
     private var hasEnteredNotchRegion: Bool = false
+    private var dwellTask: Task<Void, Never>?
 
     private let notchRegion: CGRect
     private let dragPasteboard = NSPasteboard(name: .drag)
@@ -54,14 +52,14 @@ final class DragDetector {
         // Track pasteboard to detect content drag
         mouseDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown]) { [weak self] _ in
             guard let self = self else { return }
+            self.cancelDwell()
             self.pasteboardChangeCount = self.dragPasteboard.changeCount
             self.isDragging = true
             self.isContentDragging = false
-            self.hasEnteredNotchRegion = false
         }
 
         // Track drag movement and notch region intersection
-        mouseDraggedMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged]) { [weak self] event in
+        mouseDraggedMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged]) { [weak self] _ in
             guard let self = self else { return }
             guard self.isDragging else { return }
 
@@ -72,20 +70,20 @@ final class DragDetector {
                 self.isContentDragging = true
             }
 
-            // Only process position when content is being dragged
-            if self.isContentDragging {
-                let mouseLocation = NSEvent.mouseLocation
-                self.onDragMove?(mouseLocation)
-                
-                // Track notch region entry/exit
-                let containsMouse = self.notchRegion.contains(mouseLocation)
-                if containsMouse && !self.hasEnteredNotchRegion {
-                    self.hasEnteredNotchRegion = true
-                    self.onDragEntersNotchRegion?()
-                } else if !containsMouse && self.hasEnteredNotchRegion {
-                    self.hasEnteredNotchRegion = false
-                    self.onDragExitsNotchRegion?()
+            guard self.isContentDragging else { return }
+            let containsMouse = self.notchRegion.contains(NSEvent.mouseLocation)
+            if containsMouse && !self.hasEnteredNotchRegion {
+                self.hasEnteredNotchRegion = true
+                self.dwellTask = Task { @MainActor [weak self] in
+                    do { try await Task.sleep(for: Self.activationDelay) }
+                    catch { return }
+                    guard let self, !Task.isCancelled,
+                          NSEvent.pressedMouseButtons & 1 != 0,
+                          self.notchRegion.contains(NSEvent.mouseLocation) else { return }
+                    self.onDragDwell?()
                 }
+            } else if !containsMouse && self.hasEnteredNotchRegion {
+                self.cancelDwell()
             }
         }
 
@@ -95,7 +93,7 @@ final class DragDetector {
             
             self.isDragging = false
             self.isContentDragging = false
-            self.hasEnteredNotchRegion = false
+            self.cancelDwell()
             self.pasteboardChangeCount = -1
         }
     }
@@ -111,6 +109,12 @@ final class DragDetector {
         mouseUpMonitor = nil
         isDragging = false
         isContentDragging = false
+        cancelDwell()
+    }
+
+    private func cancelDwell() {
+        dwellTask?.cancel()
+        dwellTask = nil
         hasEnteredNotchRegion = false
     }
 

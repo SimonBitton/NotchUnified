@@ -21,11 +21,11 @@ struct OnboardingFinishView: View {
                 .foregroundColor(.effectiveAccent)
                 .padding()
 
-            Text("You're All Set!")
+            Text("Notch est prête")
                 .font(.largeTitle)
                 .fontWeight(.bold)
 
-            Text("You can now enjoy the app. If you want to tweak things further, you can always visit the settings.")
+            Text("Ouvrez la notch en cliquant en haut de l’écran. Les icônes de la barre vous donnent accès à vos outils.")
                 .font(.body)
                 .foregroundColor(.secondary)
                 .multilineTextAlignment(.center)
@@ -36,12 +36,12 @@ struct OnboardingFinishView: View {
 
             VStack(spacing: 12) {
                 Button(action: onOpenSettings) {
-                    Label("Customize in Settings", systemImage: "gear")
+                    Label("Ouvrir les réglages", systemImage: "gear")
                         .controlSize(.large)
                 }
                 .controlSize(.large)
 
-                Button("Finish", action: onFinish)
+                Button("Terminer", action: onFinish)
                     .buttonStyle(.borderedProminent)
                     .controlSize(.large)
                     .keyboardShortcut(.defaultAction)

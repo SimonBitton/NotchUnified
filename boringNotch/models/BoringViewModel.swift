@@ -10,6 +10,10 @@ import Defaults
 import SwiftUI
 
 class BoringViewModel: NSObject, ObservableObject {
+    var isEditingReminder = false
+    var isIntegrationConfirmationPresented = false
+    private var attentionHoldUntil = Date.distantPast
+    private var attentionCloseTask: Task<Void, Never>?
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var detector = FullscreenMediaDetector.shared
 
@@ -20,7 +24,6 @@ class BoringViewModel: NSObject, ObservableObject {
     @Published private(set) var notchState: NotchState = .closed
 
     @Published var dragDetectorTargeting: Bool = false
-    @Published var generalDropTargeting: Bool = false
     @Published var dropZoneTargeting: Bool = false
     @Published var dropEvent: Bool = false
     @Published var anyDropZoneTargeting: Bool = false
@@ -34,6 +37,16 @@ class BoringViewModel: NSObject, ObservableObject {
 
     @Published var screenUUID: String?
 
+    var presentationOpenSize: CGSize {
+        NotchPresentationGeometry.size(screen: (NSScreen.screen(withUUID: screenUUID ?? "") ?? NSScreen.main)?.frame.size ?? CGSize(width: 1512, height: 982))
+    }
+    var windowCanvasSize: CGSize {
+        let size = NotchPresentationGeometry.size(screen: (NSScreen.screen(withUUID: screenUUID ?? "") ?? NSScreen.main)?.frame.size ?? CGSize(width: 1512, height: 982))
+        return CGSize(width: size.width, height: size.height + shadowPadding)
+    }
+    func refreshOpenSize() {
+        if notchState == .open && notchSize != presentationOpenSize { notchSize = presentationOpenSize }
+    }
     @Published var notchSize: CGSize = getClosedNotchSize()
     @Published var closedNotchSize: CGSize = getClosedNotchSize()
     
@@ -46,6 +59,7 @@ class BoringViewModel: NSObject, ObservableObject {
     }
 
     func destroy() {
+        attentionCloseTask?.cancel()
         cancellables.forEach { $0.cancel() }
         cancellables.removeAll()
     }
@@ -59,13 +73,16 @@ class BoringViewModel: NSObject, ObservableObject {
         notchSize = getClosedNotchSize(screenUUID: screenUUID)
         closedNotchSize = notchSize
 
-        Publishers.CombineLatest3($dropZoneTargeting, $dragDetectorTargeting, $generalDropTargeting)
-            .map { shelf, drag, general in
-                shelf || drag || general
+        Publishers.CombineLatest($dropZoneTargeting, $dragDetectorTargeting)
+            .map { sharing, shelf in
+                sharing || shelf
             }
             .assign(to: \.anyDropZoneTargeting, on: self)
             .store(in: &cancellables)
         
+        coordinator.$currentView.removeDuplicates().sink { [weak self] _ in
+            DispatchQueue.main.async { self?.refreshOpenSize() }
+        }.store(in: &cancellables)
         setupDetectorObserver()
     }
     
@@ -190,16 +207,28 @@ class BoringViewModel: NSObject, ObservableObject {
     }
 
     func open() {
-        self.notchSize = openNotchSize
+        self.notchSize = presentationOpenSize
         self.notchState = .open
         
         // Force music information update when notch is opened
         MusicManager.shared.forceUpdate()
     }
 
+    /// A visible, non-activating alert; normal hover closing resumes after ten seconds.
+    func presentAgentAttention() {
+        attentionCloseTask?.cancel()
+        attentionHoldUntil = Date().addingTimeInterval(10)
+        open()
+        attentionCloseTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(10)) } catch { return }
+            guard let self, !self.isMouseHovering() else { return }
+            self.close()
+        }
+    }
+
     func close() {
         // Do not close while a share picker or sharing service is active
-        if SharingStateManager.shared.preventNotchClose {
+        if Date() < attentionHoldUntil || isEditingReminder || isIntegrationConfirmationPresented || SharingStateManager.shared.preventNotchClose {
             return
         }
         self.notchSize = getClosedNotchSize(screenUUID: self.screenUUID)

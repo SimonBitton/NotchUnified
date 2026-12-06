@@ -26,13 +26,19 @@ public enum NotchState {
 
 public enum NotchViews {
     case home
+    case calendar
     case shelf
     case teleprompter
     case awake
     case cables
     case reminders
     case systemMetrics
+    case integrations
     case camera
+    case agents
+    case timeTools
+    case clipboardHistory
+    case gadgets
 }
 
 enum SettingsEnum {

@@ -40,7 +40,7 @@ struct DynamicNotchApp: App {
             Button("Téléprompteur dans la notch") { UnifiedModuleHost.shared.show(.teleprompter) }
             Button("Bibliothèque de textes…") { UnifiedModuleHost.shared.openLibrary() }
             Button("Anti-veille dans la notch") { UnifiedModuleHost.shared.show(.awake) }
-            Button("Câbles dans la notch") { UnifiedModuleHost.shared.show(.cables) }
+            Button("Centre périphérique") { UnifiedModuleHost.shared.show(.cables) }
             Divider()
             // Official upstream updates would replace the integrated build.
             Text("Notch Unified · version locale")
@@ -52,6 +52,14 @@ struct DynamicNotchApp: App {
                 NSApplication.shared.terminate(self)
             }
             .keyboardShortcut(KeyEquivalent("Q"), modifiers: .command)
+        }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Réglages…") {
+                    SettingsWindowController.shared.showWindow()
+                }
+                .keyboardShortcut(",", modifiers: .command)
+            }
         }
     }
 }
@@ -80,6 +88,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
+        MenuBarOrganizer.shared.stop()
+        PhysicalNotchController.shared.stop()
+        NotchShelfWheel.shared.stop()
         UnifiedModuleHost.shared.shutdown()
         NotificationCenter.default.removeObserver(self)
         if let observer = screenLockedObserver {
@@ -99,6 +110,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     func onScreenLocked(_ notification: Notification) {
         isScreenLocked = true
+        NotchShelfWheel.shared.suspend()
         if !Defaults[.showOnLockScreen] {
             cleanupWindows()
         } else {
@@ -109,11 +121,13 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     @MainActor
     func onScreenUnlocked(_ notification: Notification) {
         isScreenLocked = false
+        NotchShelfWheel.shared.resume()
         if !Defaults[.showOnLockScreen] {
             adjustWindowPosition(changeAlpha: true)
         } else {
             disableSkyLightOnAllWindows()
         }
+        PhysicalNotchController.shared.refresh()
     }
     
     @MainActor
@@ -183,8 +197,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private func setupDragDetectors() {
         cleanupDragDetectors()
 
-        guard Defaults[.expandedDragDetection] else { return }
-
         if Defaults[.showOnAllDisplays] {
             for screen in NSScreen.screens {
                 setupDragDetectorForScreen(screen)
@@ -204,38 +216,32 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let uuid = screen.displayUUID else { return }
         
         let screenFrame = screen.frame
-        let notchHeight = openNotchSize.height
-        let notchWidth = openNotchSize.width
-        
-        // Create notch region at the top-center of the screen where an open notch would occupy
+        let targetSize = DragDetector.activationSize(for: getClosedNotchSize(screenUUID: uuid))
         let notchRegion = CGRect(
-            x: screenFrame.midX - notchWidth / 2,
-            y: screenFrame.maxY - notchHeight,
-            width: notchWidth,
-            height: notchHeight
+            x: screenFrame.midX - targetSize.width / 2,
+            y: screenFrame.maxY - targetSize.height,
+            width: targetSize.width,
+            height: targetSize.height + 1
         )
         
         let detector = DragDetector(notchRegion: notchRegion)
         
-        detector.onDragEntersNotchRegion = { [weak self] in
-            Task { @MainActor in
-                self?.handleDragEntersNotchRegion(onScreen: screen)
-            }
+        detector.onDragDwell = { [weak self] in
+            self?.openShelfForDrag(onScreen: screen)
         }
         
         dragDetectors[uuid] = detector
         detector.startMonitoring()
     }
 
-    private func handleDragEntersNotchRegion(onScreen screen: NSScreen) {
-        guard let uuid = screen.displayUUID else { return }
-        
-        if Defaults[.showOnAllDisplays], let viewModel = viewModels[uuid] {
-            viewModel.open()
-            coordinator.currentView = .shelf
-        } else if !Defaults[.showOnAllDisplays], let windowScreen = window?.screen, screen == windowScreen {
-            vm.open()
-            coordinator.currentView = .shelf
+    private func openShelfForDrag(onScreen screen: NSScreen) {
+        guard Defaults[.boringShelf], !coordinator.firstLaunch,
+              let uuid = screen.displayUUID else { return }
+        let target = Defaults[.showOnAllDisplays] ? viewModels[uuid] : (screen == window?.screen ? vm : nil)
+        guard let target else { return }
+        coordinator.currentView = .shelf
+        if target.notchState == .closed {
+            target.open()
         }
     }
 
@@ -257,6 +263,14 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 .environmentObject(viewModel)
         )
 
+        viewModel.$notchSize.sink { [weak window, weak viewModel] _ in
+            DispatchQueue.main.async {
+                guard let window, let viewModel, let screen = NSScreen.screen(withUUID: viewModel.screenUUID ?? "") ?? window.screen else { return }
+                let size = viewModel.windowCanvasSize
+                let frame = NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.maxY - size.height, width: size.width, height: size.height)
+                if window.frame != frame { window.setFrame(frame, display: true) }
+            }
+        }.store(in: &viewModel.cancellables)
         window.orderFrontRegardless()
         NotchSpaceManager.shared.notchSpace.windows.insert(window)
 
@@ -288,10 +302,34 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NotchPermissionDiagnostics.writeReportIfRequested()
+        // Agent configuration changes are reviewed explicitly in AI Agents settings.
+        // Never migrate an installed hook silently during app startup.
+        TimeTools.shared.onAlert = { UnifiedModuleHost.shared.show(.timeTools) }
+        TimeTools.shared.start()
+        MenuQuickAccess.shared.start()
+        MenuBarOrganizer.shared.start()
+        NotchShelfWheel.shared.start()
+        Task { @MainActor in
+            await LidAwakeSession.shared.refresh()
+            AgentMonitor.shared.start()
+            AgentSessionManager.shared.start()
+            AwakeSession.shared.tick()
+        }
         UnifiedModuleHost.shared.configure { [weak self] view in
             BoringViewCoordinator.shared.currentView = view
             self?.vm.open()
             self?.viewModels.values.forEach { $0.open() }
+        }
+        AgentMonitor.shared.onAttention = { [weak self] _ in
+            guard let self, !self.isScreenLocked else { return }
+            let activeScreen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) }
+            let target = activeScreen?.displayUUID.flatMap { self.viewModels[$0] } ?? self.vm
+            let models = Array(self.viewModels.values) + [self.vm]
+            guard !models.contains(where: { $0.isEditingReminder || $0.isIntegrationConfirmationPresented }),
+                  !SharingStateManager.shared.preventNotchClose else { return }
+            BoringViewCoordinator.shared.currentView = .agents
+            target.presentAgentAttention()
         }
 
         NotificationCenter.default.addObserver(
@@ -336,14 +374,6 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self.cleanupWindows(shouldInvert: true)
                 self.adjustWindowPosition(changeAlpha: true)
                 self.setupDragDetectors()
-            }
-        }
-
-        NotificationCenter.default.addObserver(
-            forName: Notification.Name.expandedDragDetectionChanged, object: nil, queue: nil
-        ) { [weak self] _ in
-            Task { @MainActor in
-                self?.setupDragDetectors()
             }
         }
 
@@ -449,10 +479,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
 
         previousScreens = NSScreen.screens
+        PhysicalNotchController.shared.start { [weak self] in self?.physicalNotchTarget() }
         // Optional local launch routing; also makes module smoke tests reproducible.
         if let argument = CommandLine.arguments.first(where: { $0.hasPrefix("--module=") }) {
             let requested = String(argument.dropFirst("--module=".count))
-            let views: [String: NotchViews] = ["teleprompter": .teleprompter, "awake": .awake, "cables": .cables, "reminders": .reminders, "system": .systemMetrics, "camera": .camera]
+            let views: [String: NotchViews] = ["timer": .timeTools, "music": .home, "calendar": .calendar, "teleprompter": .teleprompter, "awake": .awake, "cables": .cables, "peripherals": .cables, "reminders": .reminders, "system": .systemMetrics, "camera": .camera, "agents": .agents, "quotas": .integrations]
             if let view = views[requested] {
                 DispatchQueue.main.async { UnifiedModuleHost.shared.show(view) }
             }
@@ -495,7 +526,23 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    @MainActor
+    private func physicalNotchTarget() -> BoringViewModel? {
+        guard !isScreenLocked,
+              let screen = NSScreen.screens.first(where: {
+                  guard let id = ($0.deviceDescription[NSDeviceDescriptionKey("NSScreenNumber")] as? NSNumber)?.uint32Value else { return false }
+                  return $0.safeAreaInsets.top > 0 && CGDisplayIsBuiltin(id) != 0
+              }), let uuid = screen.displayUUID else { return nil }
+        if Defaults[.showOnAllDisplays] {
+            guard let window = windows[uuid], window.isVisible, window.alphaValue > 0 else { return nil }
+            return viewModels[uuid]
+        }
+        guard let window, window.isVisible, window.alphaValue > 0, vm.screenUUID == uuid else { return nil }
+        return vm
+    }
+
     @objc func adjustWindowPosition(changeAlpha: Bool = false) {
+        defer { PhysicalNotchController.shared.refresh() }
         if Defaults[.showOnAllDisplays] {
             let currentScreenUUIDs = Set(NSScreen.screens.compactMap { $0.displayUUID })
 
@@ -522,6 +569,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 }
 
                 if let window = windows[uuid], let viewModel = viewModels[uuid] {
+                    viewModel.refreshOpenSize()
                     positionWindow(window, on: screen, changeAlpha: changeAlpha)
 
                     if viewModel.notchState == .closed {
@@ -623,7 +671,6 @@ extension Notification.Name {
     static let notchHeightChanged = Notification.Name("NotchHeightChanged")
     static let showOnAllDisplaysChanged = Notification.Name("showOnAllDisplaysChanged")
     static let automaticallySwitchDisplayChanged = Notification.Name("automaticallySwitchDisplayChanged")
-    static let expandedDragDetectionChanged = Notification.Name("expandedDragDetectionChanged")
 }
 
 extension CGRect: @retroactive Hashable {

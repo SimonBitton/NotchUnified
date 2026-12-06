@@ -6,7 +6,11 @@ import AppKit
 public struct NotchTeleprompterView: View {
     @Bindable private var speech = LocalSpeechSession.shared
     private let module: TeleprompterModule
-    public init(module: TeleprompterModule = .shared) { self.module = module }
+    private let viewportHeight: CGFloat
+    public init(module: TeleprompterModule = .shared, viewportHeight: CGFloat = 80) {
+        self.module = module
+        self.viewportHeight = max(80, viewportHeight)
+    }
 
     public var body: some View {
         VStack(spacing: 6) {
@@ -57,7 +61,7 @@ public struct NotchTeleprompterView: View {
                     Text(vm.speechStatus).lineLimit(1).help(vm.speechStatus)
                 }.font(.system(size: 10))
                 EmbeddedPrompterCanvas(viewModel: vm)
-                .frame(height: 80)
+                .frame(height: viewportHeight)
             }
         }
         .foregroundStyle(.white)

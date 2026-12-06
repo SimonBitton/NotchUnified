@@ -35,6 +35,11 @@ final class ShelfSelectionModel: ObservableObject {
         allItems.filter { selectedIDs.contains($0.id) }
     }
 
+    func select(_ items: [ShelfItem]) {
+        selectedIDs = Set(items.map(\.id))
+        lastAnchorID = items.first?.id
+    }
+
     func selectSingle(_ item: ShelfItem) {
         selectedIDs = [item.id]
         lastAnchorID = item.id

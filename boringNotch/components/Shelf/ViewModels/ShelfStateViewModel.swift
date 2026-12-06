@@ -43,6 +43,26 @@ final class ShelfStateViewModel: ObservableObject {
         items = merged
     }
 
+    @discardableResult
+    func addFiles(_ urls: [URL]) -> Int {
+        let count = items.count
+        add(urls.compactMap { url in
+            guard let bookmark = try? Bookmark(url: url) else { return nil }
+            return ShelfItem(kind: .file(bookmark: bookmark.data))
+        })
+        return items.count - count
+    }
+
+    func recordMove(of item: ShelfItem, to destination: URL) {
+        guard let index = items.firstIndex(where: { $0.id == item.id }),
+              let bookmark = try? Bookmark(url: destination) else { return }
+        // A temporary original, once moved by the user, becomes their file.
+        var updated = items[index]
+        updated.kind = .file(bookmark: bookmark.data)
+        updated.isTemporary = false
+        items[index] = updated
+    }
+
     func remove(_ item: ShelfItem) {
         item.cleanupStoredData()
         items.removeAll { $0.id == item.id }
@@ -77,14 +97,20 @@ final class ShelfStateViewModel: ObservableObject {
     }
 
 
-    func load(_ providers: [NSItemProvider]) {
+    func load(_ providers: [NSItemProvider], selectFiles: Bool = false) {
         guard !providers.isEmpty else { return }
         isLoading = true
+        let load = ShelfDropService.prepareLoad(from: providers)
         Task { [weak self] in
-            let dropped = await ShelfDropService.items(from: providers)
+            let dropped = await load()
             await MainActor.run {
-                self?.add(dropped)
-                self?.isLoading = false
+                guard let self else { return }
+                self.add(dropped)
+                if selectFiles {
+                    let keys = Set(dropped.filter { $0.fileURL != nil }.map(\.identityKey))
+                    ShelfSelectionModel.shared.select(self.items.filter { keys.contains($0.identityKey) })
+                }
+                self.isLoading = false
             }
         }
     }
@@ -92,21 +118,20 @@ final class ShelfStateViewModel: ObservableObject {
     func cleanupInvalidItems() {
         Task { [weak self] in
             guard let self else { return }
-            var keep: [ShelfItem] = []
+            var invalidItems: [ShelfItem] = []
             for item in self.items {
-                switch item.kind {
-                case .file(let data):
-                    let bookmark = Bookmark(data: data)
-                    if await bookmark.validate() {
-                        keep.append(item)
-                    } else {
-                        item.cleanupStoredData()
-                    }
-                default:
-                    keep.append(item)
+                guard item.isTemporary, case .file(let data) = item.kind else { continue }
+                let bookmark = Bookmark(data: data)
+                if !(await bookmark.validate()) {
+                    invalidItems.append(item)
                 }
             }
-            await MainActor.run { self.items = keep }
+            // A drop can add items while bookmarks are being validated.
+            self.items.removeAll { item in
+                guard invalidItems.contains(item) else { return false }
+                item.cleanupStoredData()
+                return true
+            }
         }
     }
 

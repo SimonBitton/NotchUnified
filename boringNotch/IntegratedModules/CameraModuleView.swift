@@ -2,13 +2,20 @@ import SwiftUI
 import AVFoundation
 
 struct CameraModuleView: View {
+    @Environment(\.notchModuleHeight) private var moduleHeight
     @ObservedObject private var camera = WebcamManager.shared
+    @State private var visible = false
     var body: some View {
         HStack(spacing: 20) {
-            CameraPreviewView(webcamManager: camera).frame(width: 120, height: 120)
+            CameraPreviewView(webcamManager: camera).frame(width: min(320, moduleHeight - 2), height: min(320, moduleHeight - 2))
             VStack(alignment: .leading, spacing: 10) {
                 Label("Aperçu de ma caméra", systemImage: "web.camera").font(.headline)
                 Text(camera.isSessionRunning ? "Caméra active · image en miroir" : message).font(.caption)
+                NotchCameraSourcePicker()
+                if camera.isSessionRunning {
+                    Text(camera.activeCameraName).font(.caption).foregroundStyle(.secondary)
+                    Button("Arrêter la caméra") { camera.stopSession() }
+                }
                 if camera.authorizationStatus == .denied || camera.authorizationStatus == .restricted {
                     Button("Autoriser dans Réglages système") {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") { NSWorkspace.shared.open(url) }
@@ -16,13 +23,13 @@ struct CameraModuleView: View {
                 } else if !camera.isSessionRunning {
                     Button("Activer la caméra") { activate() }
                 }
-                Text("Cliquez à nouveau sur l’icône caméra pour revenir à l’accueil. La caméra s’arrête lorsque cet aperçu est fermé.")
+                Text("Utilisez la barre en bas pour agrandir l’aperçu. La caméra s’arrête à la fermeture ou au changement d’onglet.")
                     .font(.caption).foregroundStyle(.secondary)
             }.frame(maxWidth: .infinity, alignment: .leading)
-        }.foregroundStyle(.white)
-        .onAppear { activate() }
-        .onChange(of: camera.authorizationStatus) { _, status in if status == .authorized { camera.startSession() } }
-        .onDisappear { camera.stopSession() }
+        }.frame(height: moduleHeight).foregroundStyle(.white)
+        .onAppear { visible = true; activate() }
+        .onChange(of: camera.authorizationStatus) { _, status in if visible && status == .authorized { camera.startSession() } }
+        .onDisappear { visible = false; camera.stopSession() }
     }
     private var message: String {
         switch camera.authorizationStatus {
@@ -34,5 +41,21 @@ struct CameraModuleView: View {
     private func activate() {
         camera.checkAndRequestVideoAuthorization()
         if camera.authorizationStatus == .authorized { camera.startSession() }
+    }
+}
+
+struct NotchCameraSourcePicker: View {
+    @ObservedObject private var camera = WebcamManager.shared
+
+    var body: some View {
+        Picker("Caméra de Notch", selection: Binding(get: { camera.selectedCameraID }, set: { camera.selectCamera($0) })) {
+            Text("Automatique").tag("")
+            ForEach(camera.sources) { source in Text(source.name).tag(source.id) }
+            if !camera.selectedCameraID.isEmpty && !camera.sources.contains(where: { $0.id == camera.selectedCameraID }) {
+                Text("Caméra mémorisée indisponible").tag(camera.selectedCameraID)
+            }
+        }
+        .pickerStyle(.menu)
+        .onAppear { camera.checkCameraAvailability() }
     }
 }

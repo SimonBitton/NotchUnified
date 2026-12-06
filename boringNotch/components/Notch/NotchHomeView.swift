@@ -15,12 +15,13 @@ import SwiftUI
 struct MusicPlayerView: View {
     @EnvironmentObject var vm: BoringViewModel
     let albumArtNamespace: Namespace.ID
+    @Environment(\.notchModuleHeight) private var moduleHeight
 
     var body: some View {
-        HStack {
+        HStack(spacing: 22) {
             AlbumArtView(vm: vm, albumArtNamespace: albumArtNamespace)
-                .frame(width: 75, height: 75).padding(.all, 5)
-            MusicControlsView().drawingGroup().compositingGroup()
+                .frame(width: min(166, moduleHeight - 12), height: min(166, moduleHeight - 12)).padding(5)
+            MusicControlsView()
         }
     }
 }
@@ -67,6 +68,9 @@ struct AlbumArtView: View {
                 }
             }
             .buttonStyle(PlainButtonStyle())
+            .accessibilityLabel("Ouvrir l’app de lecture")
+            .help("Ouvrir l’app de lecture")
+            .disabled(musicManager.bundleIdentifier == nil)
             .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
             
             albumArtDarkOverlay
@@ -79,6 +83,7 @@ struct AlbumArtView: View {
             .foregroundColor(Color.black)
             .opacity(musicManager.isPlaying ? 0 : 0.8)
             .blur(radius: 50)
+            .allowsHitTesting(false)
     }
                 
 
@@ -117,13 +122,22 @@ struct MusicControlsView: View {
     @State private var sliderValue: Double = 0
     @State private var dragging: Bool = false
     @State private var lastDragged: Date = .distantPast
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Default(.musicControlSlots) private var slotConfig
     @Default(.musicControlSlotLimit) private var slotLimit
 
     var body: some View {
         VStack(alignment: .leading) {
-            songInfoAndSlider
-            slotToolbar
+            if musicManager.bundleIdentifier == nil && !musicManager.isPlaying && musicManager.songDuration <= 0 {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text("Aucune lecture en cours").font(.headline)
+                    Text("Lancez un titre dans votre application de musique.").font(.callout).foregroundStyle(.secondary)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+            } else {
+                songInfoAndSlider
+                slotToolbar
+            }
         }
         .buttonStyle(PlainButtonStyle())
     }
@@ -141,19 +155,24 @@ struct MusicControlsView: View {
 
     private func songInfo(width: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            MarqueeText(
-                $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
-                frameWidth: width)
-            MarqueeText(
-                $musicManager.artistName,
-                font: .headline,
-                nsFont: .headline,
-                textColor: Defaults[.playerColorTinting]
-                    ? Color(nsColor: musicManager.avgColor)
-                        .ensureMinimumBrightness(factor: 0.6) : .gray,
-                frameWidth: width
-            )
-            .fontWeight(.medium)
+            if reduceMotion {
+                Text(musicManager.songTitle).font(.headline).lineLimit(1)
+                Text(musicManager.artistName).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+            } else {
+                MarqueeText(
+                    $musicManager.songTitle, font: .headline, nsFont: .headline, textColor: .white,
+                    frameWidth: width)
+                MarqueeText(
+                    $musicManager.artistName,
+                    font: .headline,
+                    nsFont: .headline,
+                    textColor: Defaults[.playerColorTinting]
+                        ? Color(nsColor: musicManager.avgColor)
+                            .ensureMinimumBrightness(factor: 0.6) : .gray,
+                    frameWidth: width
+                )
+                .fontWeight(.medium)
+            }
             if Defaults[.enableLyrics] {
                 TimelineView(.animation(minimumInterval: 0.25)) { timeline in
                     let currentElapsed: Double = {
@@ -163,12 +182,12 @@ struct MusicControlsView: View {
                         return min(max(progressed, 0), musicManager.songDuration)
                     }()
                     let line: String = {
-                        if musicManager.isFetchingLyrics { return "Loading lyrics…" }
+                        if musicManager.isFetchingLyrics { return "Chargement des paroles…" }
                         if !musicManager.syncedLyrics.isEmpty {
                             return musicManager.lyricLine(at: currentElapsed)
                         }
                         let trimmed = musicManager.currentLyrics.trimmingCharacters(in: .whitespacesAndNewlines)
-                        return trimmed.isEmpty ? "No lyrics found" : trimmed.replacingOccurrences(of: "\n", with: " ")
+                        return trimmed.isEmpty ? "Paroles indisponibles" : trimmed.replacingOccurrences(of: "\n", with: " ")
                     }()
                     let isPersian = line.unicodeScalars.contains { scalar in
                         let v = scalar.value
@@ -228,37 +247,30 @@ struct MusicControlsView: View {
             MusicControlButton.maxSlotCount
         )
         let padded = slotConfig.padded(to: sanitizedLimit, filler: .none)
-        let result = Array(padded.prefix(sanitizedLimit))
-        // If calendar and camera are both visible alongside music, hide the edge slots
-        let shouldHideEdges = Defaults[.showCalendar] && Defaults[.showMirror] && webcamManager.cameraAvailable && vm.isCameraExpanded
-        if shouldHideEdges && result.count >= 5 {
-            return Array(result.dropFirst().dropLast())
-        }
-
-        return result
+        return Array(padded.prefix(sanitizedLimit))
     }
 
     @ViewBuilder
     private func slotView(for slot: MusicControlButton) -> some View {
         switch slot {
         case .shuffle:
-            HoverButton(icon: "shuffle", iconColor: musicManager.isShuffled ? .red : .primary, scale: .medium) {
+            HoverButton(title: "Lecture aléatoire", icon: "shuffle", iconColor: musicManager.isShuffled ? .red : .primary, scale: .medium) {
                 MusicManager.shared.toggleShuffle()
             }
         case .previous:
-            HoverButton(icon: "backward.fill", scale: .medium) {
+            HoverButton(title: "Piste précédente", icon: "backward.fill", scale: .medium) {
                 MusicManager.shared.previousTrack()
             }
         case .playPause:
-            HoverButton(icon: musicManager.isPlaying ? "pause.fill" : "play.fill", scale: .large) {
+            HoverButton(title: musicManager.isPlaying ? "Mettre en pause" : "Lire", icon: musicManager.isPlaying ? "pause.fill" : "play.fill", scale: .large) {
                 MusicManager.shared.togglePlay()
             }
         case .next:
-            HoverButton(icon: "forward.fill", scale: .medium) {
+            HoverButton(title: "Piste suivante", icon: "forward.fill", scale: .medium) {
                 MusicManager.shared.nextTrack()
             }
         case .repeatMode:
-            HoverButton(icon: repeatIcon, iconColor: repeatIconColor, scale: .medium) {
+            HoverButton(title: "Répétition", icon: repeatIcon, iconColor: repeatIconColor, scale: .medium) {
                 MusicManager.shared.toggleRepeat()
             }
         case .volume:
@@ -266,11 +278,11 @@ struct MusicControlsView: View {
         case .favorite:
             FavoriteControlButton()
         case .goBackward:
-            HoverButton(icon: "gobackward.15", scale: .medium) {
+            HoverButton(title: "Reculer de 15 secondes", icon: "gobackward.15", scale: .medium) {
                 MusicManager.shared.skip(seconds: -15)
             }
         case .goForward:
-            HoverButton(icon: "goforward.15", scale: .medium) {
+            HoverButton(title: "Avancer de 15 secondes", icon: "goforward.15", scale: .medium) {
                 MusicManager.shared.skip(seconds: 15)
             }
         case .none:
@@ -303,7 +315,7 @@ struct FavoriteControlButton: View {
     @ObservedObject var musicManager = MusicManager.shared
 
     var body: some View {
-        HoverButton(icon: iconName, iconColor: iconColor, scale: .medium) {
+        HoverButton(title: musicManager.isFavoriteTrack ? "Retirer des favoris" : "Ajouter aux favoris", icon: iconName, iconColor: iconColor, scale: .medium) {
             MusicManager.shared.toggleFavoriteTrack()
         }
         .disabled(!musicManager.canFavoriteTrack)
@@ -351,6 +363,8 @@ struct VolumeControlView: View {
             }
             .buttonStyle(PlainButtonStyle())
             .disabled(!musicManager.volumeControlSupported)
+            .accessibilityLabel("Volume")
+            .help("Volume")
             .frame(width: 24)
 
             if showVolumeSlider && musicManager.volumeControlSupported {
@@ -425,6 +439,7 @@ struct NotchHomeView: View {
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     let albumArtNamespace: Namespace.ID
+    @Environment(\.notchModuleHeight) private var moduleHeight
 
     var body: some View {
         Group {
@@ -441,18 +456,8 @@ struct NotchHomeView: View {
     }
 
     private var mainContent: some View {
-        HStack(alignment: .top, spacing: (shouldShowCamera && Defaults[.showCalendar]) ? 10 : 15) {
+        HStack(alignment: .center, spacing: 15) {
             MusicPlayerView(albumArtNamespace: albumArtNamespace)
-
-            if Defaults[.showCalendar] {
-                CalendarView()
-                    .frame(width: shouldShowCamera ? 145 : 180)
-                    .onHover { isHovering in
-                        vm.isHoveringCalendar = isHovering
-                    }
-                    .environmentObject(vm)
-                    .transition(.opacity)
-            }
 
             if shouldShowCamera {
                 CameraPreviewView(webcamManager: webcamManager)
@@ -463,8 +468,29 @@ struct NotchHomeView: View {
                     .animation(.interactiveSpring(response: 0.32, dampingFraction: 0.76, blendDuration: 0), value: shouldShowCamera)
             }
         }
+        .frame(height: moduleHeight)
         .transition(.asymmetric(insertion: .opacity.combined(with: .move(edge: .top)), removal: .opacity))
         .blur(radius: vm.notchState == .closed ? 30 : 0)
+    }
+}
+
+struct NotchCalendarView: View {
+    @Environment(\.notchModuleHeight) private var moduleHeight
+    @EnvironmentObject private var vm: BoringViewModel
+    @Default(.showCalendar) private var enabled
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label("Calendrier", systemImage: "calendar").font(.headline).foregroundStyle(.red)
+            if enabled {
+                CalendarView(viewportHeight: max(120, moduleHeight - 30))
+                    .onHover { vm.isHoveringCalendar = $0 }
+            } else {
+                Text("Le calendrier est désactivé dans vos réglages.").font(.callout).foregroundStyle(.secondary)
+                Button("Afficher le calendrier") { enabled = true }
+                Spacer(minLength: 0)
+            }
+        }.frame(height: moduleHeight, alignment: .top)
+            .onDisappear { vm.isHoveringCalendar = false }
     }
 }
 

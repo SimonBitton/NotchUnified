@@ -1,0 +1,5 @@
+baaar — Copyright 2026 laaabs. Apache License 2.0.
+https://github.com/bylaaabs/baaar
+Source revision f83e22fb4b9eee47c9129257870c2014c62886f0
+Adapted files: scanner, item model, image cache, permissions, window monitoring, visibility restriction and item labels.
+Notch Unified modifications: namespacing, explicit stop/cancellation, failure reporting, memory-only images, macOS 15 support and French interface.

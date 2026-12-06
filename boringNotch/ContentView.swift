@@ -16,6 +16,8 @@ import SwiftUIIntrospect
 @MainActor
 struct ContentView: View {
     @EnvironmentObject var vm: BoringViewModel
+    @ObservedObject private var agentMonitor = AgentMonitor.shared
+    @ObservedObject private var focusTimer = FocusTimer.shared
     @ObservedObject var webcamManager = WebcamManager.shared
 
     @ObservedObject var coordinator = BoringViewCoordinator.shared
@@ -26,9 +28,11 @@ struct ContentView: View {
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
+    @State private var closedDropTargeted = false
 
     @State private var gestureProgress: CGFloat = .zero
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var haptics: Bool = false
 
     @Namespace var albumArtNamespace
@@ -36,6 +40,7 @@ struct ContentView: View {
     @Default(.useMusicVisualizer) var useMusicVisualizer
 
     @Default(.showNotHumanFace) var showNotHumanFace
+    @Default(.boringShelf) private var shelfEnabled
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
@@ -114,13 +119,18 @@ struct ContentView: View {
 
                 mainLayout
                     .frame(height: vm.notchState == .open ? vm.notchSize.height : nil)
+                    .overlay(alignment: .top) {
+                        if shelfEnabled && vm.notchState == .closed && !coordinator.firstLaunch {
+                            closedShelfDropTarget
+                        }
+                    }
                     .conditionalModifier(true) { view in
                         let openAnimation = Animation.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)
                         let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
 
                         return view
-                            .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
-                            .animation(.smooth, value: gestureProgress)
+                            .animation(reduceMotion ? nil : (vm.notchState == .open ? openAnimation : closeAnimation), value: vm.notchState)
+                            .animation(reduceMotion ? nil : .smooth, value: gestureProgress)
                     }
                     .contentShape(Rectangle())
                     .onHover { hovering in
@@ -147,16 +157,10 @@ struct ContentView: View {
                             }
                         }
                     }
-                    .conditionalModifier(Defaults[.enableGestures]) { view in
+                    .conditionalModifier(vm.notchState == .closed && Defaults[.enableGestures]) { view in
                         view
                             .panGesture(direction: .down) { translation, phase in
                                 handleDownGesture(translation: translation, phase: phase)
-                            }
-                    }
-                    .conditionalModifier(Defaults[.closeGestureEnabled] && Defaults[.enableGestures]) { view in
-                        view
-                            .panGesture(direction: .up) { translation, phase in
-                                handleUpGesture(translation: translation, phase: phase)
                             }
                     }
                     .onReceive(NotificationCenter.default.publisher(for: .sharingDidFinish)) { _ in
@@ -166,7 +170,7 @@ struct ContentView: View {
                                 try? await Task.sleep(for: .milliseconds(100))
                                 guard !Task.isCancelled else { return }
                                 await MainActor.run {
-                                    if self.vm.notchState == .open && !self.isHovering && !self.vm.isBatteryPopoverActive && !SharingStateManager.shared.preventNotchClose {
+                                    if self.vm.notchState == .open && !self.vm.isMouseHovering() && !self.isHovering && !self.vm.isBatteryPopoverActive && !SharingStateManager.shared.preventNotchClose {
                                         self.vm.close()
                                     }
                                 }
@@ -187,7 +191,7 @@ struct ContentView: View {
                                 try? await Task.sleep(for: .milliseconds(100))
                                 guard !Task.isCancelled else { return }
                                 await MainActor.run {
-                                    if !self.vm.isBatteryPopoverActive && !self.isHovering && self.vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
+                                    if !self.vm.isBatteryPopoverActive && !self.vm.isMouseHovering() && !self.isHovering && self.vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
                                         self.vm.close()
                                     }
                                 }
@@ -216,27 +220,30 @@ struct ContentView: View {
             }
         }
         .padding(.bottom, 8)
-        .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
+        .frame(maxWidth: vm.windowCanvasSize.width, maxHeight: vm.windowCanvasSize.height, alignment: .top)
         .compositingGroup()
         .scaleEffect(
             x: gestureScale,
             y: gestureScale,
             anchor: .top
         )
-        .animation(.smooth, value: gestureProgress)
-        .background(dragDetector)
+        .animation(reduceMotion ? nil : .smooth, value: gestureProgress)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
+        .onChange(of: vm.notchState) {
+            if vm.notchState == .open { closedDropTargeted = false }
+        }
+        .task(id: closedDropTargeted) {
+            guard closedDropTargeted else { return }
+            do { try await Task.sleep(for: DragDetector.activationDelay) }
+            catch { return }
+            guard !Task.isCancelled, closedDropTargeted, shelfEnabled, vm.notchState == .closed else { return }
+            openShelfFromDropTarget()
+        }
         .onChange(of: vm.anyDropZoneTargeting) { _, isTargeted in
             anyDropDebounceTask?.cancel()
 
-            if isTargeted {
-                if vm.notchState == .closed {
-                    coordinator.currentView = .shelf
-                    doOpen()
-                }
-                return
-            }
+            guard !isTargeted, vm.notchState == .open else { return }
 
             anyDropDebounceTask = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(500))
@@ -248,7 +255,7 @@ struct ContentView: View {
                 }
 
                 vm.dropEvent = false
-                if !SharingStateManager.shared.preventNotchClose {
+                if !vm.isMouseHovering() && !SharingStateManager.shared.preventNotchClose {
                     vm.close()
                 }
             }
@@ -304,6 +311,17 @@ struct ContentView: View {
                       } else if coordinator.sneakPeek.show && Defaults[.inlineHUD] && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .volume) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
+                      } else if vm.notchState == .closed && ((agentMonitor.enabled && agentMonitor.showAlerts && agentMonitor.unread > 0) || focusTimer.finished) {
+                          HStack(spacing: 0) {
+                              Image(systemName: focusTimer.finished ? "timer" : "sparkles")
+                                  .foregroundStyle(focusTimer.finished ? .orange : .cyan).frame(width: 38)
+                              Color.clear.frame(width: vm.closedNotchSize.width)
+                              Text(focusTimer.finished ? "Fini" : "\(agentMonitor.unread)")
+                                  .font(.caption2.weight(.semibold)).foregroundStyle(.white).frame(width: 38)
+                          }.frame(height: vm.effectiveClosedNotchHeight)
+                      } else if vm.notchState == .closed && AgentSessionManager.shared.isEnabled && (AgentSessionManager.shared.activeCount > 0 || AgentSessionManager.shared.pendingPermissionCount > 0) {
+                          AIAgentsClosedView()
+                              .frame(height: vm.effectiveClosedNotchHeight)
                       } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && Defaults[.showNotHumanFace] && !vm.hideOnClosed  {
                           BoringFaceAnimation()
                        } else if vm.notchState == .open {
@@ -344,38 +362,56 @@ struct ContentView: View {
               }
               .zIndex(2)
             if vm.notchState == .open {
-                VStack(spacing: 6) {
+                VStack(spacing: 8) {
                     TabSelectionView()
-                    switch coordinator.currentView {
-                    case .home:
-                        NotchHomeView(albumArtNamespace: albumArtNamespace)
-                    case .shelf:
-                        ShelfView()
-                    case .teleprompter:
-                        UnifiedTeleprompterView()
-                    case .awake:
-                        AwakeModuleView()
-                    case .cables:
-                        CableModuleView()
-                    case .reminders:
-                        RemindersModuleView()
-                    case .systemMetrics:
-                        SystemMetricsView()
-                    case .camera:
-                        CameraModuleView()
-                    }
+                    activeModule
+                        .buttonStyle(NotchActionStyle(accent: NotchStyle.shared.tint(coordinator.currentView)))
                 }
+                .environment(\.notchModuleHeight, max(110, vm.notchSize.height - 113))
                 .transition(
-                    .scale(scale: 0.8, anchor: .top)
+                    .scale(scale: reduceMotion ? 1 : 0.8, anchor: .top)
                     .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
+                    .animation(reduceMotion ? .linear(duration: 0.1) : .smooth(duration: 0.25))
                 )
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
                 .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
             }
         }
-        .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], delegate: GeneralDropTargetDelegate(isTargeted: $vm.generalDropTargeting))
+    }
+
+    @ViewBuilder
+    private var activeModule: some View {
+        switch coordinator.currentView {
+        case .home:
+            NotchHomeView(albumArtNamespace: albumArtNamespace).notchDarkSurface()
+        case .calendar:
+            NotchCalendarView().notchDarkSurface()
+        case .shelf:
+            ShelfView().notchDarkSurface()
+        case .teleprompter:
+            UnifiedTeleprompterView().notchDarkSurface()
+        case .awake:
+            AwakeModuleView()
+        case .cables:
+            PeripheralCenterView().notchDarkSurface()
+        case .reminders:
+            RemindersModuleView().notchDarkSurface()
+        case .systemMetrics:
+            SystemMetricsView().notchDarkSurface()
+        case .integrations:
+            CodexBarModuleView()
+        case .camera:
+            CameraModuleView().notchDarkSurface()
+        case .agents:
+            AgentModuleView()
+        case .timeTools:
+            TimeToolsView()
+        case .gadgets:
+            GadgetsModuleView()
+        case .clipboardHistory:
+            ClipboardHistoryModuleView().notchDarkSurface()
+        }
     }
 
     @ViewBuilder
@@ -399,20 +435,25 @@ struct ContentView: View {
         )
     }
 
-    @ViewBuilder
-    var dragDetector: some View {
-        if Defaults[.boringShelf] && vm.notchState == .closed {
-            Color.clear
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-        .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText, .data], isTargeted: $vm.dragDetectorTargeting) { providers in
-            vm.dropEvent = true
-            ShelfStateViewModel.shared.load(providers)
-            return true
-        }
-        } else {
-            EmptyView()
-        }
+    private var closedShelfDropTarget: some View {
+        let size = DragDetector.activationSize(for: CGSize(
+            width: vm.closedNotchSize.width,
+            height: vm.effectiveClosedNotchHeight
+        ))
+        return Color.clear
+            .frame(width: size.width, height: size.height)
+            .contentShape(Rectangle())
+            .onDrop(of: [.fileURL, .url, .utf8PlainText, .plainText], isTargeted: $closedDropTargeted) { providers in
+                guard !providers.isEmpty else { return false }
+                ShelfStateViewModel.shared.load(providers, selectFiles: true)
+                openShelfFromDropTarget()
+                return true
+            }
+    }
+
+    private func openShelfFromDropTarget() {
+        coordinator.currentView = .shelf
+        doOpen()
     }
 
     private func doOpen() {
@@ -432,8 +473,27 @@ struct ContentView: View {
                 isHovering = true
             }
 
+            // DragDetector handles opening while the primary mouse button is held.
+            guard NSEvent.pressedMouseButtons & 1 == 0 else { return }
+
             if vm.notchState == .closed && Defaults[.enableHaptics] {
                 haptics.toggle()
+            }
+
+            // If there are unread agent notifications, open directly to agents tab
+            let agentMonitor = AgentMonitor.shared
+            if hovering && vm.notchState == .closed && agentMonitor.enabled && agentMonitor.showAlerts && agentMonitor.unread > 0 {
+                hoverTask = Task {
+                    try? await Task.sleep(for: .milliseconds(200))
+                    guard !Task.isCancelled else { return }
+                    await MainActor.run {
+                        guard self.vm.notchState == .closed, self.isHovering,
+                              NSEvent.pressedMouseButtons & 1 == 0 else { return }
+                        self.coordinator.currentView = .agents
+                        self.doOpen()
+                    }
+                }
+                return
             }
 
             guard vm.notchState == .closed,
@@ -447,6 +507,7 @@ struct ContentView: View {
                 await MainActor.run {
                     guard self.vm.notchState == .closed,
                           self.isHovering,
+                          NSEvent.pressedMouseButtons & 1 == 0,
                           !self.coordinator.sneakPeek.show else { return }
 
                     self.doOpen()
@@ -462,7 +523,7 @@ struct ContentView: View {
                         self.isHovering = false
                     }
 
-                    if self.vm.notchState == .open && !self.vm.isBatteryPopoverActive && !SharingStateManager.shared.preventNotchClose {
+                    if self.vm.notchState == .open && !self.vm.isMouseHovering() && !self.vm.isBatteryPopoverActive && !SharingStateManager.shared.preventNotchClose {
                         self.vm.close()
                     }
                 }
@@ -495,33 +556,7 @@ struct ContentView: View {
         }
     }
 
-    private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
-        guard vm.notchState == .open && !vm.isHoveringCalendar && coordinator.currentView != .systemMetrics else { return }
 
-        withAnimation(animationSpring) {
-            gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20
-        }
-
-        if phase == .ended {
-            withAnimation(animationSpring) {
-                gestureProgress = .zero
-            }
-        }
-
-        if translation > Defaults[.gestureSensitivity] {
-            withAnimation(animationSpring) {
-                isHovering = false
-            }
-            if !SharingStateManager.shared.preventNotchClose {
-                gestureProgress = .zero
-                vm.close()
-            }
-
-            if Defaults[.enableHaptics] {
-                haptics.toggle()
-            }
-        }
-    }
 }
 
 struct FullScreenDropDelegate: DropDelegate {
@@ -542,26 +577,6 @@ struct FullScreenDropDelegate: DropDelegate {
         return true
     }
 
-}
-
-struct GeneralDropTargetDelegate: DropDelegate {
-    @Binding var isTargeted: Bool
-
-    func dropEntered(info: DropInfo) {
-        isTargeted = true
-    }
-
-    func dropExited(info: DropInfo) {
-        isTargeted = false
-    }
-
-    func dropUpdated(info: DropInfo) -> DropProposal? {
-        return DropProposal(operation: .cancel)
-    }
-
-    func performDrop(info: DropInfo) -> Bool {
-        return false
-    }
 }
 
 #Preview {

@@ -15,7 +15,7 @@ import SwiftUI
 import SwiftUIIntrospect
 
 struct SettingsView: View {
-    @State private var selectedTab = "General"
+    @AppStorage("notch.settings.selectedTab") private var selectedTab = "General"
     @State private var accentColorUpdateTrigger = UUID()
 
     let updaterController: SPUStandardUpdaterController?
@@ -24,50 +24,87 @@ struct SettingsView: View {
         self.updaterController = updaterController
     }
 
+    @State private var search = ""
+
+    private struct Destination {
+        let key: String
+        let title: String
+        let icon: String
+        var keywords = ""
+    }
+
+    private struct Category {
+        let title: String
+        let destinations: [Destination]
+    }
+
+    private static let categories: [Category] = [
+        .init(title: "Notch", destinations: [
+            .init(key: "General", title: "Général", icon: "gearshape", keywords: "survol écran démarrage gestes"),
+            .init(key: "NotchInterface", title: "Interface et onglets", icon: "square.grid.2x2", keywords: "modules gadgets thème"),
+            .init(key: "Appearance", title: "Apparence", icon: "paintbrush", keywords: "couleur ombre forme"),
+            .init(key: "MenuIcons", title: "Barre des menus", icon: "menubar.rectangle", keywords: "point icônes masquées deuxième seconde ligne accessibilité capture"),
+            .init(key: "Shortcuts", title: "Raccourcis", icon: "keyboard", keywords: "clavier touches"),
+            .init(key: "Permissions", title: "Autorisations", icon: "lock.shield", keywords: "accès caméra micro voix calendrier rappels écran confidentialité notifications insomnia")
+        ]),
+        .init(title: "Modules", destinations: [
+            .init(key: "Media", title: "Média", icon: "music.note", keywords: "musique lecture paroles volume"),
+            .init(key: "Calendar", title: "Calendrier", icon: "calendar", keywords: "événements"),
+            .init(key: "Shelf", title: "Étagère", icon: "tray", keywords: "fichiers partager glisser déposer"),
+            .init(key: "Clipboard", title: "Presse-papiers", icon: "doc.on.clipboard", keywords: "copie historique favoris"),
+            .init(key: "TimeToolsSettings", title: "Minuterie et réveil", icon: "timer", keywords: "chronomètre alarme"),
+            .init(key: "Integrations", title: "Agents locaux", icon: "sparkles", keywords: "codex claude cursor opencode"),
+            .init(key: "AIAgents", title: "AI Agents", icon: "terminal.fill", keywords: "monitoring sessions hooks permissions gemini copilot"),
+            .init(key: "AIQuotas", title: "Quotas IA", icon: "chart.bar.xaxis", keywords: "fournisseurs usage")
+        ]),
+        .init(title: "Système", destinations: [
+            .init(key: "HUD", title: "Indicateurs système", icon: "slider.horizontal.3", keywords: "HUD luminosité son"),
+            .init(key: "Battery", title: "Batterie", icon: "battery.100.bolt", keywords: "charge alimentation"),
+            .init(key: "AwakeSettings", title: "Anti-veille", icon: "eye", keywords: "capot fermé sommeil"),
+            .init(key: "RefreshSettings", title: "Actualisation", icon: "arrow.clockwise", keywords: "fréquence indicateur compact"),
+            .init(key: "Advanced", title: "Avancé", icon: "gearshape.2"),
+            .init(key: "About", title: "À propos", icon: "info.circle", keywords: "version licence")
+        ])
+    ]
+
+    private var filteredCategories: [Category] {
+        let terms = search.split(whereSeparator: \.isWhitespace)
+        return Self.categories.compactMap { category in
+            let matches = category.destinations.filter { destination in
+                let index = "\(category.title) \(destination.title) \(destination.key) \(destination.keywords)"
+                return terms.allSatisfy { index.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+            }
+            return matches.isEmpty ? nil : Category(title: category.title, destinations: matches)
+        }
+    }
+
     var body: some View {
         NavigationSplitView {
-            List(selection: $selectedTab) {
-                NavigationLink(value: "General") {
-                    Label("General", systemImage: "gear")
-                }
-                NavigationLink(value: "Appearance") {
-                    Label("Appearance", systemImage: "eye")
-                }
-                NavigationLink(value: "Media") {
-                    Label("Media", systemImage: "play.laptopcomputer")
-                }
-                NavigationLink(value: "Calendar") {
-                    Label("Calendar", systemImage: "calendar")
-                }
-                NavigationLink(value: "HUD") {
-                    Label("HUDs", systemImage: "dial.medium.fill")
-                }
-                NavigationLink(value: "Battery") {
-                    Label("Battery", systemImage: "battery.100.bolt")
-                }
-//                NavigationLink(value: "Downloads") {
-//                    Label("Downloads", systemImage: "square.and.arrow.down")
-//                }
-                NavigationLink(value: "Shelf") {
-                    Label("Shelf", systemImage: "books.vertical")
-                }
-                NavigationLink(value: "Shortcuts") {
-                    Label("Shortcuts", systemImage: "keyboard")
-                }
-                // NavigationLink(value: "Extensions") {
-                //     Label("Extensions", systemImage: "puzzlepiece.extension")
-                // }
-                NavigationLink(value: "Advanced") {
-                    Label("Advanced", systemImage: "gearshape.2")
-                }
-                NavigationLink(value: "About") {
-                    Label("About", systemImage: "info.circle")
+            VStack(spacing: 0) {
+                TextField("Rechercher un réglage", text: $search)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(12)
+                    .accessibilityLabel("Rechercher un réglage")
+                if filteredCategories.isEmpty {
+                    ContentUnavailableView.search(text: search)
+                } else {
+                    List(selection: $selectedTab) {
+                        ForEach(filteredCategories, id: \.title) { category in
+                            Section(category.title) {
+                                ForEach(category.destinations, id: \.key) { destination in
+                                    NavigationLink(value: destination.key) {
+                                        Label(destination.title, systemImage: destination.icon)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    .listStyle(.sidebar)
                 }
             }
-            .listStyle(SidebarListStyle())
             .tint(.effectiveAccent)
             .toolbar(removing: .sidebarToggle)
-            .navigationSplitViewColumnWidth(200)
+            .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 270)
         } detail: {
             Group {
                 switch selectedTab {
@@ -89,6 +126,14 @@ struct SettingsView: View {
                     Shortcuts()
                 case "Extensions":
                     GeneralSettings()
+                case "Integrations":
+                    IntegrationSettingsView()
+                case "AIAgents":
+                    AISettingsView()
+                case "NotchInterface", "AIQuotas", "AwakeSettings", "RefreshSettings", "TimeToolsSettings", "MenuIcons", "Clipboard":
+                    IntegrationSettingsView(section: selectedTab)
+                case "Permissions":
+                    NotchPermissionsSettings()
                 case "Advanced":
                     Advanced()
                 case "About":
@@ -117,7 +162,7 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 700)
+        .frame(minWidth: 660, minHeight: 450)
         .background(Color(NSColor.windowBackgroundColor))
         .tint(.effectiveAccent)
         .id(accentColorUpdateTrigger)
@@ -288,9 +333,8 @@ struct GeneralSettings: View {
             if enableGestures {
                 Toggle("Change media with horizontal gestures", isOn: .constant(false))
                     .disabled(true)
-                Defaults.Toggle(key: .closeGestureEnabled) {
-                    Text("Close gesture")
-                }
+                Text("La notch ouverte se ferme lorsque le pointeur sort de sa zone. Le défilement reste réservé au contenu.")
+                    .font(.caption).foregroundStyle(.secondary)
                 Slider(value: $gestureSensitivity, in: 100...300, step: 100) {
                     HStack {
                         Text("Gesture sensitivity")
@@ -327,6 +371,7 @@ struct GeneralSettings: View {
             Defaults.Toggle(key: .enableHaptics) {
                     Text("Enable haptic feedback")
             }
+            PhysicalNotchTouchSetting()
             Toggle("Remember last tab", isOn: $coordinator.openLastTabByDefault)
             if openNotchOnHover {
                 Slider(value: $minimumHoverDuration, in: 0...1, step: 0.1) {
@@ -732,7 +777,11 @@ struct CalendarSettings: View {
                 Text("Always show full event titles")
             }
             Section(header: Text("Calendars")) {
-                if calendarManager.calendarAuthorizationStatus != .fullAccess {
+                if calendarManager.calendarAuthorizationStatus == .notDetermined {
+                    Button("Autoriser le calendrier") {
+                        Task { await calendarManager.checkCalendarAuthorization() }
+                    }
+                } else if calendarManager.calendarAuthorizationStatus != .fullAccess {
                     Text("Calendar access is denied. Please enable it in System Settings.")
                         .foregroundColor(.red)
                         .multilineTextAlignment(.center)
@@ -746,6 +795,14 @@ struct CalendarSettings: View {
                         }
                     }
                 } else {
+                    HStack {
+                        Button("Tout sélectionner") {
+                            Task { await calendarManager.setEventCalendarsSelected(true) }
+                        }
+                        Button("Tout désélectionner") {
+                            Task { await calendarManager.setEventCalendarsSelected(false) }
+                        }
+                    }
                     List {
                         ForEach(calendarManager.eventCalendars, id: \.id) { calendar in
                             Toggle(
@@ -768,7 +825,11 @@ struct CalendarSettings: View {
                 }
             }
             Section(header: Text("Reminders")) {
-                if calendarManager.reminderAuthorizationStatus != .fullAccess {
+                if calendarManager.reminderAuthorizationStatus == .notDetermined {
+                    Button("Autoriser les rappels") {
+                        Task { await calendarManager.checkReminderAuthorization() }
+                    }
+                } else if calendarManager.reminderAuthorizationStatus != .fullAccess {
                     Text("Reminder access is denied. Please enable it in System Settings.")
                         .foregroundColor(.red)
                         .multilineTextAlignment(.center)
@@ -808,9 +869,13 @@ struct CalendarSettings: View {
         .navigationTitle("Calendar")
         .onAppear {
             Task {
-                await calendarManager.checkCalendarAuthorization()
-                await calendarManager.checkReminderAuthorization()
+                calendarManager.refreshCalendarAuthorizationStatus()
+                await calendarManager.reloadCalendarAndReminderLists()
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            calendarManager.refreshCalendarAuthorizationStatus()
+            Task { await calendarManager.reloadCalendarAndReminderLists() }
         }
     }
 }
@@ -913,7 +978,6 @@ struct Shelf: View {
     
     @Default(.shelfTapToOpen) var shelfTapToOpen: Bool
     @Default(.quickShareProvider) var quickShareProvider
-    @Default(.expandedDragDetection) var expandedDragDetection: Bool
     @StateObject private var quickShareService = QuickShareService.shared
 
     private var selectedProvider: QuickShareProvider? {
@@ -932,15 +996,6 @@ struct Shelf: View {
                 }
                 Defaults.Toggle(key: .openShelfByDefault) {
                     Text("Open shelf by default if items are present")
-                }
-                Defaults.Toggle(key: .expandedDragDetection) {
-                    Text("Expanded drag detection area")
-                }
-                .onChange(of: expandedDragDetection) {
-                    NotificationCenter.default.post(
-                        name: Notification.Name.expandedDragDetectionChanged,
-                        object: nil
-                    )
                 }
                 Defaults.Toggle(key: .copyOnDrag) {
                     Text("Copy items on drag")
@@ -1796,4 +1851,26 @@ func warningBadge(_ text: String, _ description: String) -> some View {
 
 #Preview {
     HUD()
+}
+
+
+@MainActor
+private struct PhysicalNotchTouchSetting: View {
+    @Default(.physicalNotchTouch) private var enabled
+    @Default(.physicalNotchSensitivity) private var sensitivity
+    @ObservedObject private var controller = PhysicalNotchController.shared
+
+    var body: some View {
+        Toggle("Open or close with a physical touch", isOn: $enabled)
+        if enabled {
+            Picker("Physical touch sensitivity", selection: $sensitivity) {
+                Text("Gentle").tag(PhysicalNotchSensitivity.gentle)
+                Text("Standard").tag(PhysicalNotchSensitivity.standard)
+                Text("Firm").tag(PhysicalNotchSensitivity.firm)
+            }
+            Text(controller.status)
+                .foregroundStyle(.secondary)
+                .font(.caption)
+        }
+    }
 }

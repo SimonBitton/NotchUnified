@@ -8,12 +8,14 @@
 import SwiftUI
 
 struct HoverButton: View {
+    var title: String
     var icon: String
     var iconColor: Color = .primary
     var scale: Image.Scale = .medium
     var action: () -> Void
     var contentTransition: ContentTransition = .symbolEffect;
     
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isHovering = false
 
     var body: some View {
@@ -37,8 +39,10 @@ struct HoverButton: View {
                 }
         }
         .buttonStyle(PlainButtonStyle())
+        .accessibilityLabel(title)
+        .help(title)
         .onHover { hovering in
-            withAnimation(.smooth(duration: 0.3)) {
+            withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) {
                 isHovering = hovering
             }
         }

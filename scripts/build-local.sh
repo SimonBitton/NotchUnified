@@ -1,8 +1,10 @@
 #!/bin/bash
 set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
-build_root="$(mktemp -d "${TMPDIR%/}/notch-unified-build.XXXXXX")"
-build_root="${NOTCH_BUILD_ROOT:-$build_root}"
+build_root="${NOTCH_BUILD_ROOT:-}"
+if [ -z "$build_root" ]; then
+  build_root="$(mktemp -d "${TMPDIR%/}/notch-unified-build.XXXXXX")"
+fi
 configuration="${CONFIGURATION:-Release}"
 architecture="${ARCHITECTURE:-arm64}"
 mkdir -p "$project_root/dist"

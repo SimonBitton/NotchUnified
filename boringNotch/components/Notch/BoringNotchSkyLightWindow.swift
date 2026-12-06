@@ -109,6 +109,7 @@ class BoringNotchSkyLightWindow: NSPanel {
     
     private var observers: Set<AnyCancellable> = []
     
-    override var canBecomeKey: Bool { false }
+    var acceptsReminderKeyboard = false
+    override var canBecomeKey: Bool { acceptsReminderKeyboard }
     override var canBecomeMain: Bool { false }
 }

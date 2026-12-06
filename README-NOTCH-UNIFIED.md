@@ -2,11 +2,31 @@
 
 Application macOS locale construite à partir de Boring Notch. Une seule application, un seul menu, sept onglets représentés uniquement par des icônes : Accueil, Fichiers, Téléprompteur, Anti-veille, Câbles, Rappels, Système, plus une icône caméra permanente. Aucun achat, abonnement ou compte ajouté.
 
+## Centre périphérique et outils de fichiers
+
+- **Périphériques → Stockage** affiche les volumes externes montés (SSD, disques USB, clés et cartes). Ouvre un volume dans le Finder, copie des fichiers ou dossiers à sa racine, ou demande son éjection à macOS. Une copie portant le nom d’un élément existant est signalée et l’élément existant est préservé.
+- **Audio** permet de choisir les entrées et sorties audio par défaut de macOS. **Vidéo** affiche les écrans et leurs modes, permet de choisir l’écran principal en bureau étendu et donne accès à la disposition et à la recopie dans Réglages système. Choisis aussi la caméra utilisée par Notch ou ouvre son aperçu. **Ports et câbles** conserve le diagnostic WhatCable.
+- **Fichiers** propose les menus **Convertir**, **Modifier** et **Partager et déplacer** après sélection. Les résultats rejoignent l’étagère et se glissent vers une autre application. Les palettes s’ouvrent aussi pendant un glisser-déposer avec **⇧** pour convertir, **⇧⌥** pour modifier et **⌃** pour les actions. Tant qu’OpenShelf tourne, ses propres raccourcis ont la priorité. L’interrupteur des palettes se trouve dans le menu **⋯** de Fichiers.
+- **Fichiers → ⋯ → Importer les étagères OpenShelf…** lit le fichier `shelves.json` et rassemble ses références dans l’étagère de Notch. Les formats disponibles dépendent du fichier et des outils locaux détectés. Certains formats avancés utilisent ffmpeg, LibreOffice, Pandoc, Calibre ou whisper.cpp selon le cas. La disposition des anciennes étagères et leurs emplacements flottants restent propres à OpenShelf.
+- **Salle IA** affiche **En cours**, **À vérifier** et **Terminés**. Une réponse non consultée expire 24 heures après sa fin. Le filtrage s’applique à la liste et à son compteur.
+
 ## Utilisation
+
+**Gestionnaire d’icônes · seconde ligne** : dans **Réglages → Barre des menus**, activez « Afficher le point dans la barre des menus ». Le petit point ouvre une rangée flottante sous la barre principale ; un clic sur une icône ouvre le menu de son application. Un clic ailleurs ou Échap referme la rangée. Sur **macOS 27**, choisissez les applications à ranger dans la liste des réglages : leurs icônes sont regroupées par application. Le masquage utilise un mécanisme privé expérimental de macOS et peut affecter certains modules système et l’accès au centre de notifications ; « Tout réafficher dans la barre principale », désactiver le gestionnaire ou quitter Notch libère le masquage. Sur **macOS 15 et 26**, activez « Tout réafficher », puis utilisez **⌘ + glisser** pour placer les icônes à gauche du repère **│**, en gardant le point à droite. Désactivez ensuite « Tout réafficher ». L’accessibilité permet de lire et d’ouvrir les icônes ; l’autorisation de capture d’écran permet d’en reproduire les images. Sans image disponible, l’icône de l’application sert de remplacement, signalé dans l’infobulle. Les captures restent en mémoire, sans enregistrement ni flux permanent. Une première récupération d’image manquante sur macOS 27 peut brièvement réafficher la barre principale ; les icônes en débordement peuvent conserver une image de remplacement. Le gestionnaire reste disponible notch fermée.
 
 Décompresser l’archive Apple Silicon depuis les [versions GitHub](https://github.com/SimonBitton/NotchUnified/releases), puis déplacer `Notch.app` dans Applications et l’ouvrir. La version fournie est une compilation Release pour Apple Silicon, signée localement gratuitement. Elle n’est pas notarisée avec un certificat Apple Developer ID. Sur un autre Mac, macOS peut demander une ouverture explicite dans Confidentialité et sécurité.
 
-La notch ouverte mesure désormais 580 × 225 points, contre 680 × 250 auparavant. Elle se referme environ 100 ms après la sortie du curseur, y compris dans Caméra et Téléprompteur. Un retour rapide du curseur annule la fermeture. Les popovers de batterie et les opérations de partage restent protégés jusqu’à leur fermeture.
+La notch ouverte mesure par défaut 640 × 280 points, ou 640 × 300 dans les panneaux avec poignée d’agrandissement. Le grand format atteint 900 × 540 points ; les dimensions restent bornées par l’écran. Elle se referme environ 100 ms après la sortie du curseur, y compris dans Caméra et Téléprompteur. Un retour rapide du curseur annule la fermeture. Les popovers, guides de connexion et opérations de partage restent protégés jusqu’à leur fermeture.
+
+Musique et Calendrier disposent maintenant chacun de leur onglet. Musique présente une grande pochette à gauche et les informations/commandes à droite. Le calendrier conserve les sources et réglages existants.
+
+Une demande d’aide structurée reçue d’un agent peut ouvrir automatiquement la Salle IA pendant dix secondes avec un bandeau orange. Activation et son optionnel dans Réglages → Intégrations → Agents locaux. Les fenêtres d’autorisation non exposées par l’agent ne peuvent pas être détectées par ce suivi local.
+
+Les réglages sont maintenant séparés dans la barre latérale : Agents locaux, Interface et onglets, Quotas IA, Anti-veille, Actualisation, Minuterie et réveil, Barre des menus. Connexion / aide de la Salle IA ouvre Agents locaux. Le bouton + ajoute des applications .app à la Salle IA ; leur fiche distingue raccourci ajouté et événements effectivement reçus. Codex est automatique, Claude Code/Cursor utilisent des hooks, OpenCode dispose d’un plugin local choisi selon le moteur de son application Desktop (API 1 ou 2), installé sur demande ; les autres applications nécessitent une source d’événements documentée via le bridge.
+
+L’onglet Temps regroupe désormais minuterie, chronomètre et réveil, séparément des agents. Il continue avec la notch fermée, mais exige que Notch reste lancée ; le réveil ne réveille pas le Mac. Sept accès rapides de barre des menus sont activables indépendamment dans leurs réglages. Le bouton d’autorisation du mode capot fermé se masque quand le droit existant est confirmé.
+
+**Toucher physique** : dans les réglages, sous **Notch behavior**, active « Open or close with a physical touch ». Sur un MacBook compatible, touche brièvement la zone à gauche de la caméra et retire ton doigt. Un second toucher referme la notch. Trois sensibilités sont proposées. Le réglage est désactivé au départ et se met en pause si Sentient OS tourne, pour éviter que les deux apps sollicitent les mêmes capteurs. La détection reste locale et ne demande ni caméra ni microphone. Les autres gestes et raccourcis restent disponibles.
 
 La notch fermée n’affiche aucune pochette, aucun titre, visualiseur ou HUD de volume audio. Les contrôles musicaux restent disponibles dans l’onglet Accueil lorsque la notch est ouverte. Les notifications non audio, notamment batterie et luminosité, sont conservées.
 
@@ -78,3 +98,64 @@ Chaque carte indique le nom, l’emplacement, la connexion, l’espace libre et 
 La lecture et l’écriture du support physique sont associées au volume par l’arbre IOKit, avec deux courbes lorsque l’association est certaine. Plusieurs volumes APFS d’un même disque partagent ces débits : il ne s’agit pas de mesures indépendantes par partition. Les capacités ne sont pas additionnées entre volumes APFS. Les images disque sont affichées et identifiées séparément, et restent exclues des débits physiques et du compteur externe/amovible.
 
 Seuls les volumes locaux montés, visibles et lisibles par macOS sont listés ; les disques non montés, verrouillés ou inaccessibles ne sont pas déverrouillés ni montés automatiquement. Les points de montage personnalisés sont pris en charge. Le champ de chiffrement concerne le volume choisi et ne remplace pas un diagnostic global de FileVault. Aucun formatage, contrôle SMART non disponible, éjection automatique ou modification de fichiers n’est ajouté.
+
+## Anciennes intégrations CodexBar et Insomnia (historique)
+
+Les anciennes versions utilisaient un onglet **Insomnia** à la place du menu Anti-veille. Les moteurs intégrés actuels sont décrits ci-dessous. Un onglet **CodexBar · Codex** distinct rassemble Quotas, Coûts et Détails pour Codex uniquement. Activez chaque service dans **Préférences → Intégrations** ; ils sont désactivés par défaut sur une nouvelle installation. Chaque onglet actualise uniquement son propre service, puis annule ses relevés quand il disparaît. Les détails des interfaces, versions, limites et chemins sont dans [l’audit](docs/integrations/CodexBar-Insomnia.md). Le client API homonyme Insomnia est exclu de la détection.
+
+
+## Quotas et anti-veille autonomes
+
+Le panneau Quotas IA propose Codex et Claude. Son moteur en ligne de commande est embarqué : aucune application CodexBar à installer ou lancer. Une connexion au fournisseur reste nécessaire ; utilisez Connexion dans le panneau, puis Actualiser. Les quotas Claude restent indisponibles tant que le CLI officiel Claude n’est pas authentifié.
+
+L’anti-veille est native dans Notch, sans Insomnia. Pendant une session, le Mac ouvert ne s’endort pas par inactivité ; désactivez Écran éveillé pour autoriser l’extinction automatique de l’écran. Pour le capot fermé, sélectionnez le moteur Notch dédié et configurez son autorisation macOS si nécessaire.
+
+## Dictée Handy intégrée
+
+L’onglet microphone offre la dictée locale, le texte, Copier et Insérer. Maintenez ⌥⌘ pour Normal ou ⌃⌥⌘ pour IA, puis relâchez pour transcrire et tenter l’insertion dans le champ d’origine. L’enregistrement manuel du panneau s’arrête si le panneau disparaît ; une prise par raccourci peut continuer dans la notch fermée avec son indicateur et Annuler.
+
+Préférences → Voice AI : modèles Handy installés/téléchargement, raccourcis personnalisés, insertion, historique local facultatif et modèles Ollama / LM Studio. Les poids déjà installés sont réutilisés. Le moteur Handy est embarqué en mode headless ; l’application Handy externe n’est pas requise. L’audio reste local et temporaire. La langue suit le réglage du moteur Handy, son CLI ne proposant pas de forçage de langue.
+
+Voir [l’audit Voice AI](docs/integrations/VoiceAI-Handy.md) et [les vérifications](VALIDATION.md).
+
+### Agents, couleurs et anti-veille (23 novembre 2026)
+
+L’onglet **Agents** rassemble les événements locaux de Claude Code, Cursor et les fins de tour Codex, avec historique borné, alertes dans la notch et minuterie de concentration. Dans **Réglages → Intégrations**, les boutons **Connecter** ajoutent les hooks en conservant la configuration existante et une sauvegarde. Rechargez les hooks ou redémarrez vos sessions. Codex conserve tout `notify` déjà configuré ; une ligne à copier est proposée pour une fusion manuelle. Les permissions restent décidées dans l’agent source.
+
+Les onglets peuvent être masqués individuellement, les accents colorés désactivés et les panneaux Agents/Quotas/Anti-veille affichés en clair ou sombre. CodexBar garde ses quotas, coûts et détails, avec cartes colorées côte à côte.
+
+L’anti-veille vérifie ses assertions macOS et affiche les raisons d’arrêt. Elle propose une durée, la prolongation, la protection facultative de l’écran et les règles d’alimentation. Le maintien éveillé pendant l’activité d’un agent est une option séparée, désactivée par défaut. Le capot fermé utilise le helper autonome NotchPowerGuard, distinct des assertions IOKit du mode capot ouvert.
+
+Voir [l’inventaire, l’architecture et les limites](docs/integrations/Lumio-audit.md) et [les vérifications effectuées](VALIDATION.md).
+
+### Correctif défilement et capot fermé
+
+Le défilement dans un panneau ouvert ne commande plus la fermeture de la notch. La fermeture automatique repose sur la sortie réelle du pointeur de sa zone.
+
+Pour garder un Mac fermé éveillé, sélectionner **Anti-veille → Capot fermé · Notch**, choisir une durée puis **Démarrer**. Le statut **blocage système confirmé** exige la confirmation système, pas seulement un timer. Ce mode utilise NotchPowerGuard et sa restauration indépendante, sans installation d’Insomnia. Il reste distinct du mode IOKit **Capot ouvert · macOS**. Si nécessaire, **Configurer l’autorisation macOS** demande une autorisation administrateur limitée aux commandes de blocage et de restauration de la veille. Une ancienne session Insomnia déjà active conserve son propriétaire jusqu’à son arrêt ; les nouvelles sessions utilisent ensuite Notch.
+
+La salle Agents suit les agents déjà lancés. **Connexion / aide** explique les connexions et les états disponibles ; elle ne lance pas elle-même de tâche IA.
+
+Dans **Salle IA → Agents (N)**, retrouvez les connexions même sans tâche en cours : **Connecté** indique une source ayant reçu des événements (ou le chargement confirmé du plugin OpenCode), **À confirmer** des hooks installés sans événement reçu, et **Non connecté** une source à configurer. Codex, Claude Code, Cursor et OpenCode sont toujours listés, ainsi que les applications ajoutées. **Réglages** ouvre les connexions ; **Ouvrir** rejoint l’application. Le nombre de connexions est distinct du compteur « En cours » de l’onglet Activité. Une connexion confirmée décrit la configuration et les événements reçus ; elle ne garantit pas que l’application source est actuellement ouverte.
+
+### Version autonome du 24 novembre 2026
+
+Notch fonctionne désormais sans les applications Insomnia anti-veille et CodexBar. Son helper **NotchPowerGuard** gère le capot fermé avec une récupération indépendante ; le moteur libre de quotas reste embarqué. Les deux modes anti-veille proposent **Illimitée** et **Personnalisée**. Une autorisation macOS limitée est nécessaire pour le capot fermé ; la configuration existante de ce Mac a été réutilisée, et un installateur explicite est fourni pour une machine qui n’en dispose pas.
+
+**Codex dans Agents : rien à copier dans config.toml.** Lancez une tâche dans l’application ou le CLI ; les événements locaux sont suivis automatiquement, y compris pour les longues conversations. Le diagnostic est dans Réglages → Intégrations. Pour les **quotas**, utilisez Quotas → Fournisseurs : catalogue réel de **74 fournisseurs**, méthodes de connexion adaptées et vérification explicite de l’accès.
+
+La poignée horizontale grise en bas permet d’agrandir/réduire uniquement les panneaux **Téléprompteur / transcription**, **Quotas**, **Rappels** et **Anti-veille**. Les autres onglets restent compacts. Clic ou traction sur la poignée, sans intercepter le défilement des listes.
+
+Architecture, preuves et limites : [livraison autonome](docs/integrations/Autonomie-Connexions-2026-11-24.md) et [validation](VALIDATION.md).
+
+Correction de portée du 24 novembre : la poignée est disponible dans Téléprompteur/transcription, Quotas, Rappels et Salle IA/Agents. Elle est retirée de l’Anti-veille dans les deux modes.
+
+## AI Agents natif
+
+L'onglet **AI Agents** regroupe les sessions locales, les demandes d'attention, les réponses terminées et les détails de monitoring. Le panneau **Réglages → AI Agents** active chaque fournisseur, configure les notifications et l'historique, et présente les modifications de hooks avant confirmation. Codex utilise le collecteur local déjà présent ; les quotas restent dans CodexBar.
+
+Les permissions et questions à choix Claude disposent d'un canal Unix interactif. Les autres agents ouvrent leur interface d'origine pour les décisions. Aucun hook n'est installé automatiquement. Un aperçu doit être confirmé, puis la session CLI relancée. L'historique du centre est désactivé par défaut ; aucune commande, question ou réponse n'y est enregistrée.
+
+Le panneau Git décrit les changements actuels du projet, sans les attribuer à un agent. Les versions et schémas des agents restent à vérifier avec un premier usage réel après activation des hooks.
+
+Dossier : [audit](docs/ai-agents/AUDIT.md), [fournisseurs](docs/ai-agents/PROVIDERS.md), [PRD](docs/ai-agents/PRD.md), [architecture](docs/ai-agents/TRD.md), [validation](docs/ai-agents/VALIDATION.md).

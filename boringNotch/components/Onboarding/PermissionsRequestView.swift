@@ -16,15 +16,17 @@ struct PermissionRequestView: View {
     let onSkip: () -> Void
 
     var body: some View {
-        VStack(spacing: 28) {
+        VStack(spacing: 18) {
             icon
                 .resizable()
                 .scaledToFit()
-                .frame(width: 70, height: 56)
+                .frame(width: 42, height: 42)
+                .accessibilityHidden(true)
                 .foregroundColor(.effectiveAccent)
                 .padding(.top, 32)
 
             Text(title)
+                .accessibilityAddTraits(.isHeader)
                 .font(.title)
                 .fontWeight(.semibold)
 
@@ -46,9 +48,9 @@ struct PermissionRequestView: View {
             }
 
             HStack {
-                Button("Not Now") { onSkip() }
+                Button("Plus tard") { onSkip() }
                     .buttonStyle(.bordered)
-                Button("Allow Access") { onAllow() }
+                Button("Autoriser") { onAllow() }
                     .buttonStyle(.borderedProminent)
             }
             .padding(.top, 10)

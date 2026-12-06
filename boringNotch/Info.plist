@@ -2,13 +2,17 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<true/>
 	</dict>
+	<key>NSCalendarsFullAccessUsageDescription</key>
+	<string>Afficher les événements des calendriers choisis dans la notch.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>
-	<string>Afficher vos tâches Rappels Apple, avec ou sans date, et vous permettre de les cocher.</string>
+	<string>Afficher vos tâches Rappels Apple, avec ou sans date, et créer des rappels et les marquer comme terminés.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>Suivre les mots prononcés du téléprompteur localement sur ce Mac.</string>
 	<key>NSMicrophoneUsageDescription</key>

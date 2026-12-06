@@ -431,3 +431,31 @@ Exhibit B - "Incompatible With Secondary Licenses" Notice
 
 This Source Code Form is "Incompatible With Secondary Licenses", as
 defined by the Mozilla Public License, v. 2.0.
+
+Sentient OS Labs physical notch detector and sensor: GNU AGPL v3.
+See boringNotch/IntegratedModules/PhysicalNotch/SENTIENT-NOTICE.txt and
+boringNotch/IntegratedModules/PhysicalNotch/LICENSE-SENTIENT-AGPL.txt.
+
+Embedded command-line engines:
+- CodexBarCLI 0.61.0 — https://github.com/steipete/CodexBar — MIT, Copyright (c) 2026 Peter Steinberger. Official standalone arm64 archive, SHA-256 pinned in scripts/vendor-ai-engine.sh. Full MIT license, QuickJS license and upstream acknowledgements in docs/third-party/AIUsageEngine and bundled Resources/AIUsageEngineNotices.
+- Handy 0.10.1 — https://github.com/cjpais/Handy — MIT. Official arm64 app artifact used exclusively through its headless CLI. License in docs/third-party/Handy and bundled Resources/HandyNotices. The complete upstream bundle is preserved; model weights are reused from the user cache or downloaded separately from their official repositories.
+
+Native anti-sleep uses Apple's public IOKit power assertions. Insomnia is no longer required and no Insomnia code is embedded.
+See docs/integrations for audits, interfaces, pinned digests and validation limits.
+
+Menu bar second row:
+- baaar — Copyright 2026 laaabs — Apache License 2.0.
+  https://github.com/bylaaabs/baaar, revision f83e22fb4b9eee47c9129257870c2014c62886f0.
+  Scanner, item model, image cache, permissions, window monitoring and visibility restriction adapted for Notch Unified.
+  License and notice: boringNotch/IntegratedModules/Licenses/baaar-Apache-2.0.txt and baaar-NOTICE.txt.
+
+AI Agents — références techniques (audit du 5 décembre 2026)
+Coucou (Louis-CFM/coucou, ff88a07) et SlimIA (TraspJorge/SlimIA, a4bf3ed) : code MIT, Copyright (c) 2026 Louis Raillé.
+Notices : docs/third-party/AIAgents/Coucou-MIT.txt et SlimIA-MIT.txt, également empaquetées dans Resources/AIAgentsNotices.
+Transport et modèles réimplémentés dans NotchUnified en s'appuyant sur ses collecteurs existants ; aucune bibliothèque ni aucun asset de ces applications n'est incorporé.
+Les marques, personnages, icônes et sons ne relèvent pas de leur licence MIT. Aucun de ces éléments n'est repris.
+
+
+OpenShelf — MIT, Copyright (c) 2026 OpenShelf contributors
+https://github.com/Manan-Santoki/OpenShelf/tree/d3a9318401ad211732ef78bc60c2c02173f7279a
+Code repris pour les conversions, les outils de fichiers, les palettes et le glisser-déposer. La licence complète est conservée dans boringNotch/IntegratedModules/OpenShelf/Notices/OpenShelf-MIT.txt et dans les ressources de Notch.app.

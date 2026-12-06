@@ -12,6 +12,7 @@ public final class LocalSpeechSession {
     public private(set) var isStarting = false
     public private(set) var transcript = ""
     public private(set) var status = "Reconnaissance locale · microphone arrêté"
+    public var onWillAcquireMicrophone: (() -> Void)?
     public var localeIdentifier = "fr-FR"
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private var recognizer: SFSpeechRecognizer?
@@ -22,6 +23,7 @@ public final class LocalSpeechSession {
     @ObservationIgnored private var onEnd: (() -> Void)?
 
     public func start(owner: String, onText: ((String) -> Void)? = nil, onEnd: (() -> Void)? = nil) {
+        onWillAcquireMicrophone?()
         stop()
         self.owner = owner
         self.onText = onText

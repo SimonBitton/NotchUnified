@@ -16,7 +16,7 @@ class SettingsWindowController: NSWindowController {
     
     private init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 700, height: 600),
+            contentRect: NSRect(x: 0, y: 0, width: 780, height: 640),
             styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
             backing: .buffered,
             defer: false
@@ -40,7 +40,7 @@ class SettingsWindowController: NSWindowController {
     private func setupWindow() {
         guard let window = window else { return }
         
-        window.title = "Boring Notch Settings"
+        window.title = "Notch Unified — Réglages"
         window.titlebarAppearsTransparent = false
         window.titleVisibility = .visible
         window.toolbarStyle = .unified
@@ -55,6 +55,8 @@ class SettingsWindowController: NSWindowController {
         
         // Configure window to be a standard document-style window
         window.isRestorable = true
+        window.contentMinSize = NSSize(width: 660, height: 450)
+        window.setFrameAutosaveName("NotchUnifiedSettings")
         window.identifier = NSUserInterfaceItemIdentifier("BoringNotchSettingsWindow")
         
         // Create the SwiftUI content
@@ -66,7 +68,17 @@ class SettingsWindowController: NSWindowController {
         window.delegate = self
     }
     
+    func showIntegrationSettings() {
+        UserDefaults.standard.set("Integrations", forKey: "notch.settings.selectedTab")
+        showWindow()
+    }
+    func showPermissions() {
+        UserDefaults.standard.set("Permissions", forKey: "notch.settings.selectedTab")
+        showWindow()
+    }
+
     func showWindow() {
+        defer { NotificationCenter.default.post(name: .notchSettingsShown, object: nil) }
         // Set app to regular mode first
         NSApp.setActivationPolicy(.regular)
         
@@ -122,4 +134,9 @@ extension SettingsWindowController: NSWindowDelegate {
     func windowDidResignKey(_ notification: Notification) {
     }
     
+}
+
+
+extension Notification.Name {
+    static let notchSettingsShown = Notification.Name("notch.settings.shown")
 }

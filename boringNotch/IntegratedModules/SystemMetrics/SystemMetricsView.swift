@@ -17,6 +17,7 @@ private enum MetricsPage: String, CaseIterable, Identifiable {
 }
 
 struct SystemMetricsView: View {
+    @Environment(\.notchModuleHeight) private var moduleHeight
     @ObservedObject private var batteryStatus = BatteryStatusViewModel.shared
     @ObservedObject private var monitor = MetricsMonitor.shared
     @State private var consumer = UUID()
@@ -38,6 +39,12 @@ struct SystemMetricsView: View {
                 }
                 Circle().fill(monitor.isSampling ? .green : .gray).frame(width: 5, height: 5)
                 Text("Direct · ~1 s").font(.system(size: 9)).foregroundStyle(.secondary)
+                Button { NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: "/Applications/Utilities/Activity Monitor.app"), configuration: NSWorkspace.OpenConfiguration()) } label: {
+                    Image(systemName: "chart.xyaxis.line").font(.system(size: 10, weight: .medium))
+                }
+                .buttonStyle(.plain)
+                .help("Ouvrir le Moniteur d’activité")
+                .accessibilityLabel("Ouvrir le Moniteur d’activité")
             }
             if let s = snapshot {
                 if page == .overview { overview(s) }
@@ -51,7 +58,7 @@ struct SystemMetricsView: View {
                 ProgressView("Lecture des mesures locales…").font(.caption).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(height: 143).foregroundStyle(.white)
+        .frame(height: max(143, moduleHeight + 21)).foregroundStyle(.white)
         .onAppear { monitor.attach(consumer) }
         .onDisappear { monitor.detach(consumer) }
     }

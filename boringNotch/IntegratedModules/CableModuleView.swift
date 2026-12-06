@@ -81,9 +81,11 @@ final class CableMonitor: ObservableObject {
 }
 
 struct CableModuleView: View {
+    @Environment(\.notchModuleHeight) private var moduleHeight
     @ObservedObject private var monitor = CableMonitor.shared
     @State private var consumer = UUID()
     @State private var details = false
+    var headerAllowance: CGFloat = 0
     var body: some View {
         VStack(spacing: 6) {
             HStack {
@@ -124,7 +126,7 @@ struct CableModuleView: View {
                         }
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading)
-            }.frame(height: 105)
+            }.frame(height: max(105, moduleHeight - 17 - headerAllowance))
         }.foregroundStyle(.white)
         .onAppear { monitor.attach(consumer) }
         .onDisappear { monitor.detach(consumer) }

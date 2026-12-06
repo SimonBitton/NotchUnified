@@ -146,6 +146,12 @@
 		A01200000000000000000001 = {isa = PBXBuildFile; productRef = A01100000000000000000001; };
 		A01200000000000000000002 = {isa = PBXBuildFile; productRef = A01100000000000000000002; };
 		A01200000000000000000003 = {isa = PBXBuildFile; productRef = A01100000000000000000003; };
+		0355226A4501451194E55E49 /* AIAgentsCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E88C7A1D7794FC499FBB69D /* "AIAgentsCore.swift" */; };
+		5A9A1CFE860C4BE8B8B5656C /* AIAgentsSecurity.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACC9EB93A3424E48929CD484 /* "AIAgentsSecurity.swift" */; };
+		118215BA84AE4042A26A348A /* AIAgentsTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 596B4CFA1937404C877961BE /* "AIAgentsTransport.swift" */; };
+		1F34F4B5370B4FA9ABEFD4F0 /* AIAgentsProviders.swift in Sources */ = {isa = PBXBuildFile; fileRef = 95BE16B763E248859A04E42A /* "AIAgentsProviders.swift" */; };
+		96D0724DB15941AFA77AF48E /* AIAgentsViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = FAD959D2F4974691B6D1E89E /* "AIAgentsViews.swift" */; };
+		72605E0C420843C298D55909 /* AIAgentsSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D4A37C29A584A6292CC3324 /* "AIAgentsSettings.swift" */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -312,6 +318,12 @@
 		B1F747F82EC7E94000F841DB /* LottieView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LottieView.swift; sourceTree = "<group>"; };
 		B1FEB4982C7686630066EBBC /* PanGesture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PanGesture.swift; sourceTree = "<group>"; };
 		F38DE6472D8243E2008B5C6D /* BatteryActivityManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BatteryActivityManager.swift; sourceTree = "<group>"; };
+		8E88C7A1D7794FC499FBB69D /* "AIAgentsCore.swift" */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAgentsCore.swift"; sourceTree = "<group>"; };
+		ACC9EB93A3424E48929CD484 /* "AIAgentsSecurity.swift" */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAgentsSecurity.swift"; sourceTree = "<group>"; };
+		596B4CFA1937404C877961BE /* "AIAgentsTransport.swift" */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAgentsTransport.swift"; sourceTree = "<group>"; };
+		95BE16B763E248859A04E42A /* "AIAgentsProviders.swift" */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAgentsProviders.swift"; sourceTree = "<group>"; };
+		FAD959D2F4974691B6D1E89E /* "AIAgentsViews.swift" */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAgentsViews.swift"; sourceTree = "<group>"; };
+		2D4A37C29A584A6292CC3324 /* "AIAgentsSettings.swift" */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AIAgentsSettings.swift"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -592,7 +604,13 @@
 				112FB72F2CCF12CC0015238C /* private */,
 				A01400000000000000000001,
 				11CC44A12CEE614100C7244B /* BoringViewCoordinator.swift */,
-			);
+			
+			8E88C7A1D7794FC499FBB69D /* "AIAgentsCore.swift" */,
+			ACC9EB93A3424E48929CD484 /* "AIAgentsSecurity.swift" */,
+			596B4CFA1937404C877961BE /* "AIAgentsTransport.swift" */,
+			95BE16B763E248859A04E42A /* "AIAgentsProviders.swift" */,
+			FAD959D2F4974691B6D1E89E /* "AIAgentsViews.swift" */,
+			2D4A37C29A584A6292CC3324 /* "AIAgentsSettings.swift" */,);
 			path = boringNotch;
 			sourceTree = "<group>";
 		};
@@ -1034,7 +1052,13 @@
 				1100290C2E847E2800035A57 /* NSItemProvider+LoadHelpers.swift in Sources */,
 				11CFC6632E09918400748C80 /* MusicControllerSelectionView.swift in Sources */,
 				B1F0A0022E60000100000001 /* BrightnessManager.swift in Sources */,
-			);
+			
+				0355226A4501451194E55E49 /* AIAgentsCore.swift in Sources */,
+				5A9A1CFE860C4BE8B8B5656C /* AIAgentsSecurity.swift in Sources */,
+				118215BA84AE4042A26A348A /* AIAgentsTransport.swift in Sources */,
+				1F34F4B5370B4FA9ABEFD4F0 /* AIAgentsProviders.swift in Sources */,
+				96D0724DB15941AFA77AF48E /* AIAgentsViews.swift in Sources */,
+				72605E0C420843C298D55909 /* AIAgentsSettings.swift in Sources */,);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
@@ -1053,7 +1077,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = BoringNotchXPCHelper/BoringNotchXPCHelper.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 281;
@@ -1078,7 +1102,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = BoringNotchXPCHelper/BoringNotchXPCHelper.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 281;
@@ -1232,7 +1256,7 @@
 				CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES;
 				CODE_SIGN_ENTITLEMENTS = boringNotch/boringNotch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 281;
@@ -1253,7 +1277,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Notch utilise les événements Apple pour les commandes musicales et les conversions demandées avec Pages, Numbers ou Keynote.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app uses the calendar to display your calendar events";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to display a live camera view";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
@@ -1287,7 +1311,7 @@
 				CODE_SIGN_ALLOW_ENTITLEMENTS_MODIFICATION = YES;
 				CODE_SIGN_ENTITLEMENTS = boringNotch/boringNotch.entitlements;
 				CODE_SIGN_IDENTITY = "Apple Development";
-				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "-";
+				"CODE_SIGN_IDENTITY[sdk=macosx*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COMBINE_HIDPI_IMAGES = YES;
 				CURRENT_PROJECT_VERSION = 281;
@@ -1307,7 +1331,7 @@
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
 				INFOPLIST_KEY_LSBackgroundOnly = NO;
 				INFOPLIST_KEY_LSUIElement = YES;
-				INFOPLIST_KEY_NSAppleEventsUsageDescription = "This app uses AppleEvents to control music";
+				INFOPLIST_KEY_NSAppleEventsUsageDescription = "Notch utilise les événements Apple pour les commandes musicales et les conversions demandées avec Pages, Numbers ou Keynote.";
 				INFOPLIST_KEY_NSCalendarsUsageDescription = "This app uses the calendar to display your calendar events";
 				INFOPLIST_KEY_NSCameraUsageDescription = "This app uses the camera to display a live camera view";
 				INFOPLIST_KEY_NSHumanReadableCopyright = "";
